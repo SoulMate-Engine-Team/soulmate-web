@@ -1,0 +1,30 @@
+# Render Blueprint for the API (New > Blueprint). Fill the "sync: false" values in the dashboard.
+services:
+  - type: web
+    name: soulmate-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CLIENT_URL
+        sync: false
+      - key: GITHUB_REPO
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: GITHUB_WEBHOOK_SECRET
+        generateValue: true
+      - key: GITHUB_SYNC_INTERVAL_MINUTES
+        value: "60"
+      - key: SEED_ADMIN_PASSWORD
+        sync: false

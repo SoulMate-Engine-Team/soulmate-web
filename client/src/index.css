@@ -1,0 +1,66 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    @apply bg-ink-900 text-paper antialiased;
+    color-scheme: dark;
+  }
+  body {
+    @apply font-sans text-[15px] leading-relaxed;
+  }
+  h1, h2, h3 {
+    @apply font-display tracking-tight text-paper;
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-lilac-400;
+  }
+  ::selection {
+    @apply bg-lilac-500/40;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-lilac-400 text-ink-950 hover:bg-lilac-300;
+  }
+  .btn-secondary {
+    @apply btn border border-ink-600 bg-ink-850 text-paper hover:border-ink-500 hover:bg-ink-800;
+  }
+  .btn-ghost {
+    @apply btn text-paper-muted hover:bg-ink-800 hover:text-paper;
+  }
+  .btn-danger {
+    @apply btn border border-coral/40 text-coral hover:bg-coral/10;
+  }
+  .input {
+    @apply w-full rounded-lg border border-ink-600 bg-ink-950 px-3 py-2 text-paper placeholder:text-paper-faint focus:border-lilac-400 focus:outline-none;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-paper-muted;
+  }
+  .panel {
+    @apply rounded-xl border border-ink-700 bg-ink-850;
+  }
+  .link {
+    @apply text-lilac-300 underline-offset-4 hover:underline;
+  }
+}
+
+/* Syntax colours for highlighted code blocks in tutorials (highlight.js classes) */
+.hljs-keyword, .hljs-built_in, .hljs-type { color: #AE9EFF; }
+.hljs-string, .hljs-attr { color: #6FD3A6; }
+.hljs-number, .hljs-literal { color: #F5B94A; }
+.hljs-comment { color: #6F7395; font-style: italic; }
+.hljs-title, .hljs-title.function_, .hljs-title.class_ { color: #DDD5FF; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

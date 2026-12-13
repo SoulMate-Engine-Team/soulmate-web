@@ -1,0 +1,16 @@
+# Local PostgreSQL for development: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: soulmate
+      POSTGRES_PASSWORD: soulmate
+      POSTGRES_DB: soulmate
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # creates the soulmate_test database used by npm test
+      - ./server/db/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro
+volumes:
+  pgdata:
