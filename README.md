@@ -1,6 +1,6 @@
 # Soul-Mate Engine Portal
 
-The community website for **Soul-Mate**, a code-first, modular game engine for .NET (SE 3355 Web Programming final project).
+The community website for **Soul-Mate**, a code-first, modular game engine for .NET.
 Players download the official demos, developers share their own games and write tutorials, and the core team moderates
 content and publishes the engine changelog, which can sync itself from GitHub.
 
