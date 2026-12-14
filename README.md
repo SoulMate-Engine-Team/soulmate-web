@@ -4,7 +4,7 @@ The community website for **Soul-Mate**, a code-first, modular game engine for .
 Players download the official demos, developers share their own games and write tutorials, and the core team moderates
 content and publishes the engine changelog, which can sync itself from GitHub.
 
-**Team:** Volkan Zeki, Deniz Kılıçoğlu, Berk Sönmezateş, Arda Orçun Gönüldinç, Alara Başak Kılıçarslan
+**Engine Developer Team:** Volkan Zeki, Deniz Kılıçoğlu, Berk Sönmezateş, Arda Orçun Gönüldinç, Alara Başak Kılıçarslan
 
 | | |
 |---|---|
@@ -142,8 +142,6 @@ In the engine repository: *Settings → Webhooks → Add webhook*
 - Payload URL `https://<your-api>.onrender.com/api/changelog/webhook`
 - Content type `application/json`, Secret = `GITHUB_WEBHOOK_SECRET`
 - Events: *Releases* and *Pushes*
-
-> Render's free tier sleeps after 15 minutes idle; the first request then takes ~30 s. Open the site a minute before presenting.
 
 ---
 

@@ -31,14 +31,13 @@ const MODULES = [
 ];
 
 const CORE_TEAM = [
-  ['volkanzeki', 'Volkan Zeki', 'Team lead. Core loop and ECS.'],
-  ['denizkilicoglu', 'Deniz Kılıçoğlu', 'Rendering and the OpenGL pipeline.'],
-  ['berksonmezates', 'Berk Sönmezateş', 'Audio and resource management.'],
-  ['ardagonuldinc', 'Arda Orçun Gönüldinç', 'ECS benchmarks, CI and GitHub automation.'],
-  ['alarakilicarslan', 'Alara Başak Kılıçarslan', 'Math library, UI helpers and 2D demos.']
+  ['volkanzeki', 'Volkan Zeki', 'Team lead. Renderer, textures and graphics resources, resource manager, performance measurements, chunk rendering and management, FPS controller, world interactions, real-time and baked lighting, and a demo game.'],
+  ['denizkilicoglu', 'Deniz Kılıçoğlu', 'Scene manager and its thread-safety tests, statement of work (SOW), website and a demo game.'],
+  ['berksonmezates', 'Berk Sönmezateş', 'Input module, math library, clicker game tutorial and a demo game.'],
+  ['ardagonuldinc', 'Arda Orçun Gönüldinç', 'Audio, resource manager, logger, hot reloading, file format system and a demo game.'],
+  ['alarakilicarslan', 'Alara Başak Kılıçarslan', 'Color helpers, input module documentation, statement of work (SOW), website and a demo game.']
 ];
 
-// Engine repository. Replace the download links with direct release-asset links once you publish builds.
 const REPO = 'https://github.com/SoulMate-Engine-Team/soulmate-engine-main';
 const RELEASES = `${REPO}/releases/latest`;
 
