@@ -35,7 +35,7 @@ function EditProfile({ user, onSaved, onCancel }) {
     }
   };
   return (
-    <form onSubmit={submit} className="panel mt-6 max-w-xl space-y-4 p-5">
+    <form onSubmit={submit} className="panel mt-6 max-w-xl space-y-5 p-5">
       <Field label="Display name" htmlFor="p-name">
         <input id="p-name" className="input" maxLength={80} value={form.displayName} onChange={(e) => setForm({ ...form, displayName: e.target.value })} />
       </Field>
@@ -45,8 +45,8 @@ function EditProfile({ user, onSaved, onCancel }) {
       <Field label="GitHub profile" htmlFor="p-gh">
         <input id="p-gh" type="url" className="input" placeholder="https://github.com/you" value={form.githubUrl} onChange={(e) => setForm({ ...form, githubUrl: e.target.value })} />
       </Field>
-      {error && <p className="text-sm text-coral">{error}</p>}
-      <div className="flex gap-2">
+      {error && <p className="text-[12px] font-medium leading-4 text-signal" role="alert">ERR · {error}</p>}
+      <div className="flex gap-3">
         <button className="btn-primary" disabled={saving}>Save profile</button>
         <button type="button" className="btn-ghost" onClick={onCancel}>Cancel</button>
       </div>
@@ -61,30 +61,28 @@ export default function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState('games');
 
-  if (loading && !data) return <div className="mx-auto max-w-6xl px-6"><Spinner /></div>;
-  if (error) return <div className="mx-auto max-w-6xl px-6 py-16"><ErrorState error={error} /></div>;
+  if (loading && !data) return <div className="mx-auto max-w-container px-4 sm:px-6"><Spinner label="Loading profile" /></div>;
+  if (error) return <div className="mx-auto max-w-container px-4 py-16 sm:px-6"><ErrorState error={error} /></div>;
 
   const { user, games, tutorials, stats } = data;
   const isSelf = me?.id === user.id;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <div className="flex flex-col gap-6 border-b border-ink-700 pb-8 sm:flex-row sm:items-start">
-        <Avatar user={user} size={88} />
-        <div className="flex-1">
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-extrabold sm:text-4xl">{user.displayName}</h1>
-            {user.role === 'admin' && <span className="rounded-full border border-lilac-400/40 px-2 py-0.5 text-xs text-lilac-300">Core maintainer</span>}
-          </div>
-          <p className="mt-1 text-paper-faint">@{user.username}, joined {formatDate(user.createdAt)}</p>
-          {user.bio && <p className="mt-3 max-w-2xl whitespace-pre-line text-paper-muted">{user.bio}</p>}
-          <div className="mt-4 flex flex-wrap gap-3">
+    <div className="mx-auto max-w-container px-4 py-12 sm:px-6">
+      <div className="flex flex-col gap-8 border-b border-line-strong pb-8 sm:flex-row sm:items-start">
+        <Avatar user={user} size={96} />
+        <div className="min-w-0 flex-1">
+          <p className="label mb-3 flex items-center gap-2"><span className="h-2 w-2 bg-channel" aria-hidden="true" /> {user.role === 'admin' ? 'Core maintainer' : 'Developer'}</p>
+          <h1 className="text-headline-md sm:text-headline-lg">{user.displayName}</h1>
+          <p className="micro mt-3 text-ink-faint">@{user.username} · joined {formatDate(user.createdAt)}</p>
+          {user.bio && <p className="mt-4 max-w-prose whitespace-pre-line text-ink-muted">{user.bio}</p>}
+          <div className="mt-6 flex flex-wrap gap-3">
             {user.githubUrl && (
-              <a href={user.githubUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary">
-                <GitBranch size={15} /> {user.githubUrl.replace(/^https?:\/\/(www\.)?github\.com\//, 'github.com/')}
+              <a href={user.githubUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary normal-case tracking-normal">
+                <GitBranch size={14} /> {user.githubUrl.replace(/^https?:\/\/(www\.)?github\.com\//, 'github.com/')}
               </a>
             )}
-            {isSelf && !editing && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={15} /> Edit profile</button>}
+            {isSelf && !editing && <button className="btn-ghost" onClick={() => setEditing(true)}><Pencil size={14} /> Edit profile</button>}
           </div>
           {editing && (
             <EditProfile
@@ -98,11 +96,11 @@ export default function ProfilePage() {
             />
           )}
         </div>
-        <dl className="grid grid-cols-2 gap-x-8 gap-y-3 text-sm sm:text-right">
+        <dl className="grid shrink-0 grid-cols-2 gap-px border border-line-strong bg-line-strong">
           {[['Games', stats.games], ['Tutorials', stats.tutorials], ['Downloads', stats.downloads], ['Tutorial views', stats.tutorialViews]].map(([label, n]) => (
-            <div key={label}>
-              <dd className="font-display text-2xl font-bold text-amber-400">{formatNumber(n)}</dd>
-              <dt className="text-paper-faint">{label}</dt>
+            <div key={label} className="flex min-w-[140px] flex-col-reverse bg-surface px-4 py-3">
+              <dt className="micro mt-2 text-ink-faint">{label}</dt>
+              <dd className="pixel text-px-md text-ink">{formatNumber(n)}</dd>
             </div>
           ))}
         </dl>
@@ -115,7 +113,7 @@ export default function ProfilePage() {
         ]} />
         <div className="mt-6">
           {tab === 'games' && (games.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {games.map((g) => <GameCard key={g.id} game={g} showStatus={isSelf || me?.role === 'admin'} />)}
             </div>
           ) : (
@@ -124,7 +122,7 @@ export default function ProfilePage() {
             </EmptyState>
           ))}
           {tab === 'tutorials' && (tutorials.length ? (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
               {tutorials.map((t) => <TutorialCard key={t.id} tutorial={t} />)}
             </div>
           ) : (

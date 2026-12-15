@@ -12,6 +12,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { useModules } from '../hooks/useModules';
 import { useAuth } from '../context/AuthContext';
 import { gameService } from '../services/gameService';
+import { pad } from '../utils/format';
 
 const SORTS = [
   { value: 'featured', label: 'Featured' },
@@ -59,61 +60,64 @@ export default function GamesPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-container px-4 py-12 sm:px-6">
       <PageHeader
-        title="Games"
+        eyebrow="Section 01 · Games"
+        title="games"
         actions={user && <Link to="/games/new" className="btn-primary"><Plus size={16} /> Submit a game</Link>}
       >
         Official demos from the core team and games from the community. Every one is built with Soul-Mate and ships for Windows and Linux.
       </PageHeader>
 
-      <div className="mt-8 grid gap-8 lg:grid-cols-[260px_1fr]">
+      <div className="mt-8 grid gap-8 lg:grid-cols-[280px_1fr]">
         {/* Filters */}
-        <aside className="space-y-6" aria-label="Filters">
+        <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start" aria-label="Filters">
           <div>
             <label htmlFor="game-search" className="label">Search</label>
             <div className="relative">
-              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-paper-faint" />
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
               <input id="game-search" className="input pl-9" placeholder="Title, tagline or author" value={search}
                 onChange={(e) => setSearch(e.target.value)} />
             </div>
           </div>
-          <div>
-            <div className="mb-2 flex items-baseline justify-between">
+          <div className="panel">
+            <div className="panel-head">
               <span className="label mb-0">Engine modules</span>
               {selected.length > 0 && (
-                <button className="text-xs text-paper-faint hover:text-paper" onClick={() => update({ modules: '' })}>Clear</button>
+                <button className="micro font-semibold text-ink-faint hover:text-ink" onClick={() => update({ modules: '' })}>Clear</button>
               )}
             </div>
-            <p className="mb-2 text-xs text-paper-faint">Shows games that use every module you pick.</p>
-            <div className="flex flex-wrap gap-1.5">
-              {modules.map((m) => (
-                <ModuleTag key={m.slug} slug={m.slug} active={selected.includes(m.slug)} onClick={() => toggleModule(m.slug)} />
-              ))}
+            <div className="p-4">
+              <p className="mb-3 text-[12px] leading-4 text-ink-faint">Shows games that use every module you pick.</p>
+              <div className="flex flex-wrap gap-1.5">
+                {modules.map((m) => (
+                  <ModuleTag key={m.slug} slug={m.slug} active={selected.includes(m.slug)} onClick={() => toggleModule(m.slug)} />
+                ))}
+              </div>
             </div>
           </div>
         </aside>
 
-        <div>
+        <div className="min-w-0">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Tabs
               value={source}
               onChange={(v) => update({ source: v === 'all' ? '' : v })}
               tabs={[{ value: 'all', label: 'All' }, { value: 'official', label: 'Official' }, { value: 'community', label: 'Community' }]}
             />
-            <label className="flex items-center gap-2 text-sm text-paper-muted">
+            <label className="label mb-0 flex items-center gap-3">
               Sort
-              <select className="input w-auto py-1.5" value={sort} onChange={(e) => update({ sort: e.target.value === 'featured' ? '' : e.target.value })}>
+              <select className="input w-auto py-[3px] normal-case tracking-normal" value={sort} onChange={(e) => update({ sort: e.target.value === 'featured' ? '' : e.target.value })}>
                 {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </label>
           </div>
 
           {selected.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm text-paper-muted">
+            <div className="micro mt-4 flex flex-wrap items-center gap-2 text-ink-faint">
               Using
               {selected.map((s) => (
-                <button key={s} onClick={() => toggleModule(s)} className="inline-flex items-center gap-1 rounded-md bg-lilac-400/15 px-2 py-0.5 font-mono text-xs text-lilac-200">
+                <button key={s} onClick={() => toggleModule(s)} className="inline-flex h-6 items-center gap-1 bg-channel px-2 font-mono text-[12px] normal-case tracking-normal text-void" aria-label={`Remove ${s}`}>
                   {s} <X size={12} />
                 </button>
               ))}
@@ -125,11 +129,11 @@ export default function GamesPage() {
             {!error && !loading && games.length === 0 && (
               <EmptyState title="No games match these filters">Remove a module or clear the search to see more.</EmptyState>
             )}
-            <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
+            <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
               {(games || []).map((g) => <GameCard key={g.id} game={g} />)}
-              {loading && !games && Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-72 animate-pulse rounded-xl bg-ink-850" />)}
+              {loading && !games && Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton h-80" />)}
             </div>
-            {games && <p className="mt-6 text-sm text-paper-faint">{games.length} game{games.length === 1 ? '' : 's'}</p>}
+            {games && <p className="micro mt-6 text-ink-faint">{pad(games.length)} game{games.length === 1 ? '' : 's'} on disk</p>}
           </div>
         </div>
       </div>

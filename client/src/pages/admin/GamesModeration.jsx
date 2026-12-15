@@ -31,37 +31,37 @@ function GameRow({ game, onDone }) {
   };
 
   return (
-    <li className="panel grid gap-4 p-4 sm:grid-cols-[180px_1fr]">
-      <Link to={`/games/${game.id}`} className="overflow-hidden rounded-lg"><GameCover game={game} /></Link>
+    <li className="panel grid gap-5 p-4 sm:grid-cols-[200px_1fr]">
+      <Link to={`/games/${game.id}`} className="block border border-line-strong"><GameCover game={game} /></Link>
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2">
-          <Link to={`/games/${game.id}`} className="font-display text-lg font-bold hover:text-lilac-200">{game.title}</Link>
+        <div className="flex flex-wrap items-center gap-3">
+          <Link to={`/games/${game.id}`} className="text-title-sm font-display font-extrabold hover:text-channel">{game.title}</Link>
           <StatusBadge status={game.status} />
-          {game.isOfficial && <span className="text-xs text-lilac-300">Official</span>}
+          {game.isOfficial && <span className="tag-channel">Official</span>}
         </div>
-        <p className="text-sm text-paper-muted">
-          by <Link to={`/u/${game.author.username}`} className="link">{game.author.displayName}</Link>, submitted {formatDate(game.createdAt)}
+        <p className="micro mt-2 text-ink-faint">
+          By <Link to={`/u/${game.author.username}`} className="link normal-case tracking-normal">{game.author.displayName}</Link> · submitted {formatDate(game.createdAt)}
         </p>
-        <p className="mt-1 text-sm text-paper-muted">{game.tagline}</p>
-        <div className="mt-2 flex flex-wrap gap-1">{game.modules.map((m) => <ModuleTag key={m} slug={m} />)}</div>
-        <p className="mt-2 text-xs text-paper-faint">
-          Links: {[game.windowsUrl && 'Windows', game.linuxUrl && 'Linux', game.githubUrl && 'GitHub'].filter(Boolean).join(', ') || 'none'}
+        <p className="mt-2 text-body-sm text-ink-muted">{game.tagline}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">{game.modules.map((m) => <ModuleTag key={m} slug={m} />)}</div>
+        <p className="micro mt-3 text-ink-faint">
+          Links · {[game.windowsUrl && 'Windows', game.linuxUrl && 'Linux', game.githubUrl && 'GitHub'].filter(Boolean).join(' · ') || 'none'}
         </p>
 
         {rejecting ? (
-          <div className="mt-3 space-y-2">
+          <div className="mt-4 space-y-3">
             <textarea className="input min-h-16" placeholder="Tell the developer what to fix" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Rejection reason" />
-            <div className="flex gap-2">
-              <button className="btn-danger" disabled={!reason.trim() || busy} onClick={() => setStatus('rejected')}>Reject with this reason</button>
-              <button className="btn-ghost" onClick={() => setRejecting(false)}>Cancel</button>
+            <div className="flex gap-3">
+              <button className="btn-danger btn-sm" disabled={!reason.trim() || busy} onClick={() => setStatus('rejected')}>Reject with this reason</button>
+              <button className="btn-ghost btn-sm" onClick={() => setRejecting(false)}>Cancel</button>
             </div>
           </div>
         ) : (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {game.status !== 'approved' && <button className="btn-primary py-1.5" disabled={busy} onClick={() => setStatus('approved')}>Approve</button>}
-            {game.status !== 'featured' && <button className="btn-secondary py-1.5" disabled={busy} onClick={() => setStatus('featured')}>Feature</button>}
-            {game.status !== 'rejected' && <button className="btn-danger py-1.5" disabled={busy} onClick={() => setRejecting(true)}>Reject</button>}
-            {game.status !== 'pending' && <button className="btn-ghost py-1.5" disabled={busy} onClick={() => setStatus('pending')}>Move to review</button>}
+          <div className="mt-4 flex flex-wrap gap-3">
+            {game.status !== 'approved' && <button className="btn-primary btn-sm" disabled={busy} onClick={() => setStatus('approved')}>Approve</button>}
+            {game.status !== 'featured' && <button className="btn-secondary btn-sm" disabled={busy} onClick={() => setStatus('featured')}>Feature</button>}
+            {game.status !== 'rejected' && <button className="btn-danger btn-sm" disabled={busy} onClick={() => setRejecting(true)}>Reject</button>}
+            {game.status !== 'pending' && <button className="btn-ghost btn-sm" disabled={busy} onClick={() => setStatus('pending')}>Move to review</button>}
           </div>
         )}
       </div>
@@ -85,8 +85,8 @@ export default function GamesModeration({ onChange }) {
         { value: 'rejected', label: 'Rejected' }
       ]} />
       <div className="mt-6">
-        {loading && !data ? <Spinner /> : data.length === 0 ? (
-          <EmptyState title={status === 'pending' ? 'The review queue is empty' : `No ${status} games`}>
+        {loading && !data ? <Spinner label="Loading queue" /> : data.length === 0 ? (
+          <EmptyState title={status === 'pending' ? 'Review queue empty' : `No ${status} games`}>
             {status === 'pending' && 'New submissions from developers will show up here.'}
           </EmptyState>
         ) : (

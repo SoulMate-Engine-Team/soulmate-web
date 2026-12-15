@@ -15,8 +15,8 @@ export default function AdminPage() {
   const pending = summary.data?.games?.pending || 0;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-      <PageHeader title="Admin dashboard">
+    <div className="mx-auto max-w-container px-4 py-12 sm:px-6">
+      <PageHeader eyebrow="Core maintainers · admin" title="admin dashboard">
         Approve and feature community games, publish the engine changelog, manage roles and moderate reviews and comments.
       </PageHeader>
       <div className="mt-8">

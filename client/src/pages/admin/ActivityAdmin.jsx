@@ -12,14 +12,14 @@ import { formatDate } from '../../utils/format';
 
 function Item({ who, where, when, children, onDelete }) {
   return (
-    <li className="flex gap-3 py-3">
+    <li className="flex gap-3 border-b border-dotted border-line px-5 py-3 last:border-b-0">
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-paper-faint">
-          <Link to={`/u/${who.username}`} className="text-paper-muted hover:text-paper">{who.displayName}</Link> on {where}, {formatDate(when)}
+        <p className="micro text-ink-faint">
+          <Link to={`/u/${who.username}`} className="normal-case tracking-normal text-ink hover:text-channel">{who.displayName}</Link> · <span className="normal-case tracking-normal">{where}</span> · {formatDate(when)}
         </p>
-        <div className="mt-1 text-sm">{children}</div>
+        <div className="mt-2 text-body-sm">{children}</div>
       </div>
-      <ConfirmButton className="btn-ghost h-8 px-2 text-xs text-coral" confirmLabel="Delete?" onConfirm={onDelete}>
+      <ConfirmButton className="btn-ghost btn-sm text-signal" confirmLabel="Delete?" onConfirm={onDelete}>
         <Trash2 size={14} /><span className="sr-only">Delete</span>
       </ConfirmButton>
     </li>
@@ -38,30 +38,30 @@ export default function ActivityAdmin() {
       toast(e.message, 'error');
     }
   };
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Spinner label="Loading activity" />;
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <section className="panel p-5">
-        <h2 className="text-lg font-bold">Latest reviews</h2>
-        <ul className="mt-2 divide-y divide-ink-700">
-          {data.reviews.length === 0 && <li className="py-3 text-sm text-paper-muted">No reviews yet.</li>}
+      <section className="panel">
+        <div className="panel-head"><h2 className="label mb-0">Latest reviews</h2></div>
+        <ul>
+          {data.reviews.length === 0 && <li className="log px-5 py-4 text-ink-faint">No reviews on disk</li>}
           {data.reviews.map((r) => (
             <Item key={r.id} who={r.author} when={r.updatedAt} where={<Link className="link" to={`/games/${r.gameId}`}>{r.game.title}</Link>}
               onDelete={run(() => gameService.deleteReview(r.id), 'Review deleted')}>
-              <StarRating value={r.rating} size={12} />
-              {r.body && <p className="mt-1 text-paper-muted">{r.body}</p>}
+              <StarRating value={r.rating} size={10} />
+              {r.body && <p className="mt-2 text-ink-muted">{r.body}</p>}
             </Item>
           ))}
         </ul>
       </section>
-      <section className="panel p-5">
-        <h2 className="text-lg font-bold">Latest tutorial comments</h2>
-        <ul className="mt-2 divide-y divide-ink-700">
-          {data.comments.length === 0 && <li className="py-3 text-sm text-paper-muted">No comments yet.</li>}
+      <section className="panel">
+        <div className="panel-head"><h2 className="label mb-0">Latest tutorial comments</h2></div>
+        <ul>
+          {data.comments.length === 0 && <li className="log px-5 py-4 text-ink-faint">No comments on disk</li>}
           {data.comments.map((c) => (
             <Item key={c.id} who={c.author} when={c.createdAt} where={<Link className="link" to={`/tutorials/${c.tutorialId}`}>{c.tutorial.title}</Link>}
               onDelete={run(() => tutorialService.deleteComment(c.id), 'Comment deleted')}>
-              <p className="text-paper-muted">{c.body}</p>
+              <p className="text-ink-muted">{c.body}</p>
             </Item>
           ))}
         </ul>

@@ -31,21 +31,23 @@ export default function MarkdownEditor({ value, onChange, id }) {
 
   const modeBtn = (m, label) => (
     <button type="button" onClick={() => setMode(m)} aria-pressed={mode === m}
-      className={`rounded px-2.5 py-1 text-xs font-medium ${mode === m ? 'bg-ink-700 text-paper' : 'text-paper-muted hover:text-paper'}`}>
+      className={`micro h-7 px-3 font-semibold ${mode === m ? 'bg-raised text-ink shadow-[inset_0_-2px_0_rgb(var(--channel))]' : 'text-ink-faint hover:text-ink'}`}>
       {label}
     </button>
   );
 
+  const lines = value.split('\n').length;
+
   return (
-    <div className="overflow-hidden rounded-lg border border-ink-600 bg-ink-950">
-      <div className="flex flex-wrap items-center gap-1 border-b border-ink-700 px-2 py-1.5">
+    <div className="panel bg-sunken">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line-strong px-2 py-1.5">
         {ACTIONS.map((a) => (
           <button key={a.label} type="button" title={a.label} aria-label={a.label} onClick={() => apply(a)}
-            className="rounded p-1.5 text-paper-muted hover:bg-ink-800 hover:text-paper" disabled={mode === 'preview'}>
+            className="grid h-8 w-8 place-items-center text-ink-muted hover:bg-raised hover:text-ink disabled:opacity-[0.38]" disabled={mode === 'preview'}>
             <a.icon size={16} />
           </button>
         ))}
-        <div className="ml-auto flex gap-1">
+        <div className="ml-auto inline-grid grid-cols-3 border border-line-strong">
           {modeBtn('write', 'Write')}
           {modeBtn('split', 'Split')}
           {modeBtn('preview', 'Preview')}
@@ -59,16 +61,20 @@ export default function MarkdownEditor({ value, onChange, id }) {
             value={value}
             onChange={(e) => onChange(e.target.value)}
             spellCheck="true"
-            className="min-h-[28rem] w-full resize-y bg-transparent p-4 font-mono text-sm leading-6 text-paper focus:outline-none"
+            className="min-h-[28rem] w-full resize-y bg-transparent p-4 font-mono text-[14px] leading-6 text-ink placeholder:text-ink-faint focus:outline-none"
             placeholder={'Start with a short intro, then add a "## " heading for each step.'}
           />
         )}
         {mode !== 'write' && (
-          <div className={`min-h-[28rem] overflow-auto p-4 ${mode === 'split' ? 'border-t border-ink-700 md:border-l md:border-t-0' : ''}`}>
-            {value.trim() ? <Markdown>{value}</Markdown> : <p className="text-sm text-paper-faint">The preview appears here.</p>}
+          <div className={`min-h-[28rem] overflow-auto bg-void p-4 ${mode === 'split' ? 'border-t border-line-strong md:border-l md:border-t-0' : ''}`}>
+            {value.trim() ? <Markdown>{value}</Markdown> : <p className="log text-ink-faint">The preview appears here</p>}
           </div>
         )}
       </div>
+      <p className="micro flex justify-between border-t border-line-strong px-4 py-2 text-ink-faint">
+        <span>Markdown · C# highlighting</span>
+        <span className="tabular-nums">{String(lines).padStart(3, '0')} lines · {value.length} chars</span>
+      </p>
     </div>
   );
 }

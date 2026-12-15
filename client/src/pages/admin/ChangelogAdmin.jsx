@@ -31,38 +31,38 @@ function SyncPanel({ onSynced }) {
   };
 
   return (
-    <section className="panel p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <section className="panel">
+      <div className="panel-head"><h2 className="label mb-0">GitHub sync</h2><span className="micro text-ink-faint">{data?.repo ? 'Connected' : 'Not set'}</span></div>
+      <div className="flex flex-wrap items-start justify-between gap-4 p-5">
         <div>
-          <h2 className="text-lg font-bold">GitHub sync</h2>
-          {loading && !data ? <p className="text-sm text-paper-muted">Loading…</p> : data.repo ? (
-            <ul className="mt-1 space-y-0.5 text-sm text-paper-muted">
-              <li>Repository <a className="link font-mono" href={`https://github.com/${data.repo}`} target="_blank" rel="noopener noreferrer">{data.repo}</a></li>
+          {loading && !data ? <p className="log text-ink-faint">Loading<span className="spin" /></p> : data.repo ? (
+            <ul className="space-y-1 text-body-sm text-ink-muted">
+              <li>Repository <a className="link" href={`https://github.com/${data.repo}`} target="_blank" rel="noopener noreferrer">{data.repo}</a></li>
               <li>Reads {data.mode === 'auto' ? 'releases (commits if there are no releases yet)' : data.mode}</li>
               <li>{data.intervalMinutes > 0 ? `Checks automatically every ${data.intervalMinutes} minutes` : 'Automatic checks are off'}</li>
               <li>{data.webhookEnabled ? 'Webhook on: new releases appear within seconds' : 'Webhook off (set GITHUB_WEBHOOK_SECRET to turn it on)'}</li>
             </ul>
           ) : (
-            <p className="mt-1 text-sm text-amber-400">No repository set. Add GITHUB_REPO=owner/name to the server environment.</p>
+            <p className="log text-hazard">No repository set · add GITHUB_REPO=owner/name to the server environment</p>
           )}
         </div>
         <button className="btn-primary" disabled={syncing || !data?.repo} onClick={sync}>
-          <RefreshCw size={16} className={syncing ? 'animate-spin' : ''} /> {syncing ? 'Syncing…' : 'Sync now'}
+          <RefreshCw size={16} /> {syncing ? <>Syncing<span className="spin" /></> : 'Sync now'}
         </button>
       </div>
       {data?.runs?.length > 0 && (
-        <div className="mt-4 border-t border-ink-700 pt-3">
-          <p className="mb-2 text-xs text-paper-faint">Recent syncs</p>
-          <ul className="space-y-1 text-sm">
+        <div className="border-t border-line-strong px-5 py-4">
+          <p className="label text-ink-faint">Recent syncs</p>
+          <ol className="log space-y-1 text-ink-muted">
             {data.runs.slice(0, 5).map((r) => (
-              <li key={r.id} className="flex flex-wrap gap-x-3 text-paper-muted">
-                <span className={r.status === 'success' ? 'text-mint' : 'text-coral'}>{r.status === 'success' ? 'OK' : 'Failed'}</span>
-                <span>{new Date(r.createdAt).toLocaleString('en-GB')}</span>
-                <span className="text-paper-faint">{r.trigger}</span>
-                <span>{r.status === 'success' ? `${r.added} new, ${r.updated} updated` : r.message}</span>
+              <li key={r.id} className="flex flex-wrap gap-x-3">
+                <span className={`w-10 ${r.status === 'success' ? 'text-channel' : 'text-signal'}`}>{r.status === 'success' ? 'OK' : 'Fail'}</span>
+                <span className="tabular-nums">{new Date(r.createdAt).toLocaleString('en-GB')}</span>
+                <span className="text-ink-faint">{r.trigger}</span>
+                <span>{r.status === 'success' ? `${r.added} new · ${r.updated} updated` : r.message}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </div>
       )}
     </section>
@@ -117,46 +117,48 @@ export default function ChangelogAdmin() {
       <SyncPanel onSynced={reload} />
 
       {form ? (
-        <form onSubmit={save} className="panel space-y-4 p-5">
-          <h2 className="text-lg font-bold">{form.id ? 'Edit entry' : 'Write a release note'}</h2>
+        <form onSubmit={save} className="panel">
+          <div className="panel-head"><h2 className="label mb-0">{form.id ? 'Edit entry' : 'Write a release note'}</h2></div>
+          <div className="space-y-5 p-5">
           <div className="grid gap-4 md:grid-cols-[1fr_2fr_1fr]">
-            <Field label="Version" htmlFor="cl-v"><input id="cl-v" className="input font-mono" placeholder="v0.5.0" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></Field>
+            <Field label="Version" htmlFor="cl-v"><input id="cl-v" className="input" placeholder="v0.5.0" value={form.version} onChange={(e) => setForm({ ...form, version: e.target.value })} /></Field>
             <Field label="Title" htmlFor="cl-t"><input id="cl-t" className="input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} /></Field>
             <Field label="Release date" htmlFor="cl-d"><input id="cl-d" type="date" className="input" value={form.releaseDate || ''} onChange={(e) => setForm({ ...form, releaseDate: e.target.value })} /></Field>
           </div>
           <MarkdownEditor value={form.body} onChange={(body) => setForm({ ...form, body })} />
-          <label className="flex items-center gap-2 text-sm text-paper-muted">
+          <label className="flex items-center gap-3 text-body-sm text-ink-muted">
             <input type="checkbox" checked={form.isPublished} onChange={(e) => setForm({ ...form, isPublished: e.target.checked })} /> Show on the public changelog
           </label>
-          <div className="flex gap-2">
+          <div className="flex gap-3">
             <button className="btn-primary" disabled={saving || !form.version || !form.title}>{form.id ? 'Save changes' : 'Publish'}</button>
             <button type="button" className="btn-ghost" onClick={() => setForm(null)}>Cancel</button>
+          </div>
           </div>
         </form>
       ) : (
         <button className="btn-secondary" onClick={() => setForm(EMPTY)}>Write a release note by hand</button>
       )}
 
-      {loading && !data ? <Spinner /> : (
-        <ul className="divide-y divide-ink-700 rounded-xl border border-ink-700">
+      {loading && !data ? <Spinner label="Loading changelog" /> : (
+        <ul className="border border-line-strong">
           {data.map((e) => (
-            <li key={e.id} className={`flex flex-wrap items-center gap-3 px-4 py-3 ${e.isPublished ? '' : 'opacity-60'}`}>
-              <span className="w-24 shrink-0 truncate font-mono text-sm text-amber-400">{e.version}</span>
+            <li key={e.id} className="flex flex-wrap items-center gap-3 border-b border-dotted border-line px-4 py-3 last:border-b-0 hover:bg-raised">
+              <span className={`pixel w-24 shrink-0 truncate text-px-sm ${e.isPublished ? 'text-ink' : 'text-ink-faint'}`}>{e.version}</span>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{e.title}</p>
-                <p className="text-xs text-paper-faint">
-                  {formatDate(e.releaseDate)}, {e.source === 'manual' ? 'written by hand' : e.source.replace('github-', 'GitHub ')}
-                  {!e.isPublished && ', hidden'}
+                <p className={`truncate text-body-sm font-semibold ${e.isPublished ? 'text-ink' : 'text-ink-faint line-through'}`}>{e.title}</p>
+                <p className="micro mt-1 text-ink-faint">
+                  {formatDate(e.releaseDate)} · {e.source === 'manual' ? 'written by hand' : e.source.replace('github-', 'GitHub ')}
+                  {!e.isPublished && <span className="text-hazard"> · hidden</span>}
                 </p>
               </div>
               <div className="flex gap-1">
-                {e.url && <a href={e.url} target="_blank" rel="noopener noreferrer" className="btn-ghost px-2" aria-label="Open on GitHub"><ExternalLink size={15} /></a>}
-                <button className="btn-ghost px-2" onClick={() => togglePublished(e)} aria-label={e.isPublished ? 'Hide' : 'Show'} title={e.isPublished ? 'Hide' : 'Show'}>
-                  {e.isPublished ? <EyeOff size={15} /> : <Eye size={15} />}
+                {e.url && <a href={e.url} target="_blank" rel="noopener noreferrer" className="btn-ghost btn-sm btn-icon" aria-label="Open on GitHub"><ExternalLink size={14} /></a>}
+                <button className="btn-ghost btn-sm btn-icon" onClick={() => togglePublished(e)} aria-label={e.isPublished ? 'Hide' : 'Show'} title={e.isPublished ? 'Hide' : 'Show'}>
+                  {e.isPublished ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
-                <button className="btn-ghost px-2" onClick={() => setForm({ ...e })} aria-label="Edit"><Pencil size={15} /></button>
-                <ConfirmButton className="btn-ghost px-2 text-coral" confirmLabel="Delete?" onConfirm={() => remove(e.id)}>
-                  <Trash2 size={15} /><span className="sr-only">Delete</span>
+                <button className="btn-ghost btn-sm btn-icon" onClick={() => setForm({ ...e })} aria-label="Edit"><Pencil size={14} /></button>
+                <ConfirmButton className="btn-ghost btn-sm text-signal" confirmLabel="Delete?" onConfirm={() => remove(e.id)}>
+                  <Trash2 size={14} /><span className="sr-only">Delete</span>
                 </ConfirmButton>
               </div>
             </li>

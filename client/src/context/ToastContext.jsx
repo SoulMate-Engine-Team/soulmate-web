@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useState } from 'react';
-import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 const ToastContext = createContext(() => {});
 
+// Toasts read like system log lines: a status word (OK / FAIL) and the message
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
 
@@ -15,18 +15,17 @@ export function ToastProvider({ children }) {
   return (
     <ToastContext.Provider value={toast}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2" role="status" aria-live="polite">
-        {toasts.map((t) => (
-          <div
-            key={t.id}
-            className={`flex items-center gap-2 rounded-lg border px-4 py-3 text-sm shadow-xl shadow-ink-950/60 ${
-              t.type === 'error' ? 'border-coral/40 bg-ink-850 text-coral' : 'border-mint/30 bg-ink-850 text-paper'
-            }`}
-          >
-            {t.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} className="text-mint" />}
-            {t.message}
-          </div>
-        ))}
+      <div className="fixed bottom-4 right-4 z-[200] flex w-[min(400px,calc(100vw-32px))] flex-col gap-2" role="status" aria-live="polite">
+        {toasts.map((t) => {
+          const err = t.type === 'error';
+          return (
+            <div key={t.id} className={`grid min-h-12 grid-cols-[8px_auto_1fr] items-center gap-3 border bg-surface pr-4 ${err ? 'border-signal' : 'border-line-strong'}`}>
+              <span className={`self-stretch ${err ? 'signal-stripes' : 'bg-channel'}`} aria-hidden="true" />
+              <span className={`pixel text-px-sm ${err ? 'text-signal' : 'text-channel'}`}>{err ? 'Fail' : 'OK'}</span>
+              <span className="log py-3 text-ink">{t.message}</span>
+            </div>
+          );
+        })}
       </div>
     </ToastContext.Provider>
   );

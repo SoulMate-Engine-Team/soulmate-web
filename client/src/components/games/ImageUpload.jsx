@@ -26,11 +26,12 @@ export default function ImageUpload({ previewUrl, onUploaded, onClear }) {
   return (
     <div>
       {previewUrl ? (
-        <div className="relative overflow-hidden rounded-lg border border-ink-600">
+        <div className="relative border border-line-strong">
           <img src={assetUrl(previewUrl)} alt="Cover preview" className="aspect-[16/9] w-full object-cover" />
-          <button type="button" onClick={onClear} className="absolute right-2 top-2 rounded-full bg-ink-950/80 p-1.5 text-paper hover:bg-ink-950" aria-label="Remove cover image">
-            <X size={16} />
+          <button type="button" onClick={onClear} className="btn-secondary btn-sm btn-icon absolute right-2 top-2 bg-void" aria-label="Remove cover image">
+            <X size={14} />
           </button>
+          <p className="micro border-t border-line-strong px-3 py-2 text-ink-faint">Fig. 01 · cover image</p>
         </div>
       ) : (
         <button
@@ -41,15 +42,15 @@ export default function ImageUpload({ previewUrl, onUploaded, onClear }) {
             e.preventDefault();
             handle(e.dataTransfer.files[0]);
           }}
-          className="flex aspect-[16/9] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-ink-500 bg-ink-950 text-paper-muted hover:border-lilac-400 hover:text-paper"
+          className="dotgrid flex aspect-[16/9] w-full flex-col items-center justify-center gap-3 border border-dashed border-line-strong bg-sunken text-ink-muted transition-colors duration-fast ease-step hover:border-channel hover:text-ink"
         >
           <ImagePlus size={24} />
-          <span className="text-sm">{busy ? 'Uploading…' : 'Drop a screenshot or click to choose'}</span>
-          <span className="text-xs text-paper-faint">PNG, JPEG, WebP or GIF, up to 3 MB</span>
+          <span className="log">{busy ? <>Uploading<span className="spin" /></> : 'Drop a screenshot or click to choose'}</span>
+          <span className="micro text-ink-faint">PNG · JPEG · WebP · GIF · max 3 MB</span>
         </button>
       )}
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={(e) => handle(e.target.files[0])} />
-      {error && <p className="mt-1 text-xs text-coral">{error}</p>}
+      {error && <p className="mt-2 text-[12px] font-medium leading-4 text-signal" role="alert">ERR · {error}</p>}
     </div>
   );
 }

@@ -1,11 +1,11 @@
-// Module names are real C# identifiers, so they are set in the code font
+// Module names are real C# identifiers, so they keep their case in the code font
 export default function ModuleTag({ slug, active, onClick }) {
-  const cls = `inline-flex items-center rounded-md border px-2 py-0.5 font-mono text-xs transition-colors ${
-    active ? 'border-lilac-400 bg-lilac-400/15 text-lilac-200' : 'border-ink-600 text-paper-muted'
+  const cls = `inline-flex h-6 items-center border px-2 font-mono text-[12px] leading-4 transition-colors duration-fast ease-step ${
+    active ? 'border-channel bg-channel text-void' : 'border-line-strong text-ink-muted'
   }`;
   if (!onClick) return <span className={cls}>{slug}</span>;
   return (
-    <button type="button" onClick={onClick} aria-pressed={active} className={`${cls} hover:border-lilac-400 hover:text-paper`}>
+    <button type="button" onClick={onClick} aria-pressed={active} className={`${cls} ${active ? '' : 'hover:border-ink hover:text-ink'}`}>
       {slug}
     </button>
   );

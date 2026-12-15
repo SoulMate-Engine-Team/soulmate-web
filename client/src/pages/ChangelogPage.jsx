@@ -19,27 +19,28 @@ export default function ChangelogPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <PageHeader title="Engine changelog">
+      <PageHeader eyebrow="Section 03 · Changelog" title="engine changelog">
         What changed in each version of Soul-Mate. New releases on GitHub appear here automatically.
       </PageHeader>
-      {loading && <Spinner />}
+      {loading && <Spinner label="Reading release log" />}
       {error && <div className="mt-8"><ErrorState error={error} onRetry={reload} /></div>}
-      {data && data.length === 0 && <div className="mt-8"><EmptyState title="No releases yet" /></div>}
+      {data && data.length === 0 && <div className="mt-8"><EmptyState title="No releases on disk" /></div>}
       {data && data.length > 0 && (
-        <ol className="relative mt-10 border-l border-ink-700">
-          {data.map((e) => (
-            <li key={e.id} className="mb-12 ml-6 sm:ml-8">
-              <span className="absolute -left-[5px] mt-2 h-2.5 w-2.5 rounded-full bg-amber-400" aria-hidden="true" />
-              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                <span className="font-mono text-lg text-amber-400">{e.version}</span>
-                <time className="text-sm text-paper-faint" dateTime={e.releaseDate}>{formatDate(e.releaseDate)}</time>
-                <span className="text-xs text-paper-faint">{SOURCE_LABEL[e.source]}</span>
+        <ol className="relative mt-12 border-l-2 border-line-strong">
+          {data.map((e, i) => (
+            <li key={e.id} className="relative mb-12 pl-8 sm:pl-10">
+              <span className={`absolute -left-[7px] top-1 h-3 w-3 ${i === 0 ? 'bg-channel' : 'border-2 border-line-strong bg-void'}`} aria-hidden="true" />
+              <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
+                <span className={`pixel text-px-md ${i === 0 ? 'aberr text-channel' : 'text-ink'}`}>{e.version}</span>
+                <time className="micro text-ink-faint" dateTime={e.releaseDate}>{formatDate(e.releaseDate)}</time>
+                <span className="tag">{SOURCE_LABEL[e.source]}</span>
+                {i === 0 && <span className="tag-channel">Latest</span>}
               </div>
-              <h2 className="mt-1 text-2xl font-bold">{e.title}</h2>
-              {e.body && <Markdown className="mt-3">{e.body}</Markdown>}
+              <h2 className="mt-3 text-title">{e.title}</h2>
+              {e.body && <Markdown className="mt-4">{e.body}</Markdown>}
               {e.url && (
-                <a href={e.url} target="_blank" rel="noopener noreferrer" className="link mt-3 inline-flex items-center gap-1 text-sm">
-                  View on GitHub <ExternalLink size={13} />
+                <a href={e.url} target="_blank" rel="noopener noreferrer" className="btn-ghost -ml-3 mt-3">
+                  &gt; View on GitHub <ExternalLink size={14} />
                 </a>
               )}
             </li>

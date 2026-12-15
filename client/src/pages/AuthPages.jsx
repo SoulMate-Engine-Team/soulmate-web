@@ -5,16 +5,26 @@ import Logo from '../components/layout/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
-function AuthShell({ title, children, footer }) {
+// Sign-in / register: a single framed terminal window on the dot grid
+function AuthShell({ title, step, children, footer }) {
   return (
-    <div className="mx-auto flex max-w-md flex-col px-4 py-16 sm:py-24">
-      <Logo />
-      <h1 className="mt-8 text-3xl font-extrabold">{title}</h1>
-      <div className="mt-6">{children}</div>
-      <p className="mt-6 text-sm text-paper-muted">{footer}</p>
+    <div className="dotgrid px-4 py-16 sm:py-24">
+      <div className="panel mx-auto max-w-md">
+        <div className="panel-head">
+          <Logo />
+          <span className="micro text-ink-faint">{step}</span>
+        </div>
+        <div className="p-6 sm:p-8">
+          <h1 className="headline text-headline-md">{title}</h1>
+          <div className="mt-6">{children}</div>
+        </div>
+        <p className="border-t border-line-strong px-6 py-4 text-body-sm text-ink-muted sm:px-8">{footer}</p>
+      </div>
     </div>
   );
 }
+
+const formError = (msg) => <p className="text-[12px] font-medium leading-4 text-signal" role="alert">ERR · {msg}</p>;
 
 export function LoginPage() {
   const { login, user } = useAuth();
@@ -44,16 +54,16 @@ export function LoginPage() {
   };
 
   return (
-    <AuthShell title="Sign in" footer={<>New here? <Link to="/register" state={{ from }} className="link">Create an account</Link></>}>
-      <form onSubmit={submit} className="space-y-4">
+    <AuthShell title="sign in." step="Auth · 01/01" footer={<>New here? <Link to="/register" state={{ from }} className="link">Create an account</Link></>}>
+      <form onSubmit={submit} className="space-y-5">
         <Field label="Email or username" htmlFor="login">
           <input id="login" className="input" autoComplete="username" value={form.login} onChange={(e) => setForm({ ...form, login: e.target.value })} required />
         </Field>
         <Field label="Password" htmlFor="password">
           <input id="password" type="password" className="input" autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required />
         </Field>
-        {error && <p className="text-sm text-coral" role="alert">{error}</p>}
-        <button className="btn-primary w-full py-2.5" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+        {error && formError(error)}
+        <button className="btn-primary btn-lg w-full" disabled={busy}>{busy ? <>Signing in<span className="spin" /></> : 'Sign in'}</button>
       </form>
     </AuthShell>
   );
@@ -89,9 +99,9 @@ export function RegisterPage() {
   };
 
   return (
-    <AuthShell title="Create your developer account" footer={<>Already have an account? <Link to="/login" className="link">Sign in</Link></>}>
-      <p className="-mt-2 mb-6 text-paper-muted">Submit games, write tutorials, review demos and keep a library of bookmarks.</p>
-      <form onSubmit={submit} className="space-y-4">
+    <AuthShell title="create your developer account." step="Register · 01/01" footer={<>Already have an account? <Link to="/login" className="link">Sign in</Link></>}>
+      <p className="-mt-2 mb-6 text-body-sm text-ink-muted">Submit games, write tutorials, review demos and keep a library of bookmarks.</p>
+      <form onSubmit={submit} className="space-y-5">
         <Field label="Username" htmlFor="r-user" hint="Letters, numbers, _ and -. This is your profile address." error={errors.username}>
           <input id="r-user" className="input" autoComplete="username" value={form.username} onChange={set('username')} required />
         </Field>
@@ -104,20 +114,27 @@ export function RegisterPage() {
         <Field label="Password" htmlFor="r-pass" hint="At least 8 characters." error={errors.password}>
           <input id="r-pass" type="password" className="input" autoComplete="new-password" value={form.password} onChange={set('password')} required />
         </Field>
-        {errors.form && <p className="text-sm text-coral" role="alert">{errors.form}</p>}
-        <button className="btn-primary w-full py-2.5" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
+        {errors.form && formError(errors.form)}
+        <button className="btn-primary btn-lg w-full" disabled={busy}>{busy ? <>Creating account<span className="spin" /></> : 'Create account'}</button>
       </form>
     </AuthShell>
   );
 }
 
 export function NotFoundPage() {
+  const { pathname } = useLocation();
   return (
-    <div className="mx-auto max-w-xl px-6 py-24">
-      <p className="font-mono text-amber-400">404</p>
-      <h1 className="mt-2 text-3xl font-extrabold">This page doesn&apos;t exist</h1>
-      <p className="mt-2 text-paper-muted">The link may be old, or the game or tutorial was deleted.</p>
-      <Link to="/" className="btn-secondary mt-6">Go to the home page</Link>
+    <div className="dotgrid px-4 py-24 sm:px-6">
+      <div className="mx-auto max-w-xl">
+        <p className="pixel aberr text-px-xl font-bold text-channel">404</p>
+        <ol className="log mt-8 space-y-1 text-ink-muted">
+          <li className="flex gap-2"><span>Resolving {pathname.toUpperCase()}</span><span className="flex-1 border-b border-dotted border-line-strong" /><span className="text-signal">Fail</span></li>
+          <li className="flex gap-2"><span>Checking games and tutorials</span><span className="flex-1 border-b border-dotted border-line-strong" /><span className="text-signal">Fail</span></li>
+        </ol>
+        <h1 className="headline mt-8 text-headline-md">file not found.</h1>
+        <p className="mt-4 text-ink-muted">The link may be old, or the game or tutorial was deleted.</p>
+        <Link to="/" className="btn-secondary mt-8">&lt; Return to home</Link>
+      </div>
     </div>
   );
 }

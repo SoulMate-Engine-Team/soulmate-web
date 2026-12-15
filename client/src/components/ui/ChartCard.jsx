@@ -1,27 +1,28 @@
 import { useState } from 'react';
 
-// Chart colours validated for the dark surface (OKLCH lightness band, colour-blind separation, contrast)
-export const SERIES = { a: '#9583FA', b: '#C9871A' };
-export const GRID = '#2C3152';
-export const AXIS_TEXT = '#A3A6C2';
-export const SURFACE = '#191D35';
+// Chart colours: the analytics channel (trace blue) + ink. They differ in lightness, not hue alone.
+export const SERIES = { a: '#4c8dff', b: '#ecebe4' };
+export const GRID = '#2c2c31';
+export const AXIS_TEXT = '#a3a29b';
+export const SURFACE = '#131315';
+export const MONO = '"IBM Plex Mono", ui-monospace, monospace';
 
 export const axisProps = {
-  stroke: GRID,
-  tick: { fill: AXIS_TEXT, fontSize: 12 },
+  stroke: '#6a6a71',
+  tick: { fill: AXIS_TEXT, fontSize: 11, fontFamily: MONO },
   tickLine: false
 };
 
-// Shared tooltip: text in text colours, identity carried by a colour swatch
+// Shared tooltip: square swatches, tabular numbers
 export function ChartTooltip({ active, payload, label, labelFormatter }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg border border-ink-600 bg-ink-950 px-3 py-2 text-xs shadow-xl">
-      <p className="mb-1 font-semibold text-paper">{labelFormatter ? labelFormatter(label) : label}</p>
+    <div className="border border-line-strong bg-sunken px-3 py-2 font-mono text-[12px] leading-5">
+      <p className="micro mb-1 text-ink">{labelFormatter ? labelFormatter(label) : label}</p>
       {payload.map((p) => (
-        <p key={p.dataKey} className="flex items-center gap-2 text-paper-muted">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: p.color || p.fill }} />
-          {p.name}: <span className="font-semibold text-paper">{Number(p.value).toLocaleString()}</span>
+        <p key={p.dataKey} className="flex items-center gap-2 text-ink-muted">
+          <span className="h-2 w-2" style={{ background: p.color || p.fill }} />
+          {p.name} <span className="ml-auto pl-3 font-semibold tabular-nums text-ink">{Number(p.value).toLocaleString()}</span>
         </p>
       ))}
     </div>
@@ -30,39 +31,41 @@ export function ChartTooltip({ active, payload, label, labelFormatter }) {
 
 export function Legend({ items }) {
   return (
-    <div className="flex flex-wrap gap-4 text-xs text-paper-muted">
+    <div className="micro flex flex-wrap gap-4 text-ink-muted">
       {items.map((i) => (
-        <span key={i.label} className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm" style={{ background: i.color }} /> {i.label}
+        <span key={i.label} className="inline-flex items-center gap-2">
+          <span className="h-2 w-2" style={{ background: i.color }} /> {i.label}
         </span>
       ))}
     </div>
   );
 }
 
-/** A panel with a title, an optional legend and a Chart / Table switch so no data is colour-only. */
+/** A frame with a title, an optional legend and a Chart / Table switch so no data is colour-only. */
 export default function ChartCard({ title, subtitle, legend, table, children, className = '' }) {
   const [view, setView] = useState('chart');
   return (
-    <section className={`panel p-5 ${className}`}>
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold">{title}</h2>
-          {subtitle && <p className="text-sm text-paper-muted">{subtitle}</p>}
+    <section className={`panel ${className}`}>
+      <header className="panel-head flex-wrap py-3">
+        <div className="min-w-0">
+          <h2 className="headline text-title-sm">{title}</h2>
+          {subtitle && <p className="mt-1 text-[12px] leading-4 text-ink-faint">{subtitle}</p>}
         </div>
         {table && (
-          <div className="inline-flex rounded-md border border-ink-700 p-0.5 text-xs">
+          <div className="inline-grid grid-cols-2 border border-line-strong" role="group" aria-label="View">
             {['chart', 'table'].map((v) => (
               <button key={v} onClick={() => setView(v)} aria-pressed={view === v}
-                className={`rounded px-2 py-1 capitalize ${view === v ? 'bg-ink-700 text-paper' : 'text-paper-muted hover:text-paper'}`}>
+                className={`micro h-7 px-3 font-semibold ${view === v ? 'bg-raised text-ink shadow-[inset_0_-2px_0_rgb(var(--channel))]' : 'text-ink-faint hover:text-ink'}`}>
                 {v}
               </button>
             ))}
           </div>
         )}
+      </header>
+      <div className="p-5">
+        {legend && view === 'chart' && <div className="mb-4"><Legend items={legend} /></div>}
+        {view === 'chart' ? children : table}
       </div>
-      {legend && view === 'chart' && <div className="mt-3"><Legend items={legend} /></div>}
-      <div className="mt-4">{view === 'chart' ? children : table}</div>
     </section>
   );
 }
@@ -70,15 +73,15 @@ export default function ChartCard({ title, subtitle, legend, table, children, cl
 export function DataTable({ columns, rows }) {
   return (
     <div className="max-h-80 overflow-auto">
-      <table className="w-full text-left text-sm">
-        <thead className="sticky top-0 bg-ink-850 text-paper-faint">
-          <tr>{columns.map((c) => <th key={c.key} className={`py-2 pr-4 font-medium ${c.numeric ? 'text-right' : ''}`}>{c.label}</th>)}</tr>
+      <table className="w-full text-left">
+        <thead className="sticky top-0 bg-surface">
+          <tr>{columns.map((c) => <th key={c.key} className={`label mb-0 border-b border-line-strong py-2 pr-4 text-ink-faint ${c.numeric ? 'text-right' : ''}`}>{c.label}</th>)}</tr>
         </thead>
-        <tbody className="divide-y divide-ink-700">
+        <tbody>
           {rows.map((r, i) => (
-            <tr key={i}>
+            <tr key={i} className="border-b border-dotted border-line">
               {columns.map((c) => (
-                <td key={c.key} className={`py-2 pr-4 ${c.numeric ? 'text-right tabular-nums' : ''}`}>{c.format ? c.format(r[c.key], r) : r[c.key]}</td>
+                <td key={c.key} className={`h-10 pr-4 text-body-sm ${c.numeric ? 'text-right font-medium tabular-nums text-ink' : 'text-ink-muted'}`}>{c.format ? c.format(r[c.key], r) : r[c.key]}</td>
               ))}
             </tr>
           ))}

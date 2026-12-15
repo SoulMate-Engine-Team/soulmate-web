@@ -40,9 +40,10 @@ export default function TutorialsPage() {
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-container px-4 py-12 sm:px-6">
       <PageHeader
-        title="Tutorials"
+        eyebrow="Section 02 · Tutorials"
+        title="tutorials"
         actions={user && <Link to="/tutorials/new" className="btn-primary"><PenLine size={16} /> Write a tutorial</Link>}
       >
         Step-by-step guides from the core team and the community. Sign in to bookmark guides and track the ones you finish.
@@ -55,7 +56,7 @@ export default function TutorialsPage() {
           tabs={[{ value: '', label: 'All levels' }, ...DIFFICULTIES.map((d) => ({ value: d.value, label: d.label }))]}
         />
         <div className="relative flex-1">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-paper-faint" />
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-faint" />
           <input className="input pl-9" placeholder="Search tutorials" aria-label="Search tutorials" value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
         <select className="input lg:w-48" aria-label="Filter by module" value={module} onChange={(e) => update({ module: e.target.value })}>
@@ -77,10 +78,11 @@ export default function TutorialsPage() {
             Try another level or clear the search.
           </EmptyState>
         )}
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
+        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={loading}>
           {(data || []).map((t) => <TutorialCard key={t.id} tutorial={t} />)}
-          {loading && !data && Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-56 animate-pulse rounded-xl bg-ink-850" />)}
+          {loading && !data && Array.from({ length: 6 }).map((_, i) => <div key={i} className="skeleton h-56" />)}
         </div>
+        {data && <p className="micro mt-6 text-ink-faint">{String(data.length).padStart(2, '0')} tutorial{data.length === 1 ? '' : 's'} on disk</p>}
       </div>
     </div>
   );

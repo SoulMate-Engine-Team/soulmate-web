@@ -3,20 +3,25 @@ export const formatDate = (iso) =>
 
 export const formatNumber = (n) => new Intl.NumberFormat('en', { notation: n >= 10000 ? 'compact' : 'standard' }).format(n || 0);
 
+// Difficulty is shown as level pips (1-3) plus the word, never by colour alone
 export const DIFFICULTIES = [
-  { value: 'beginner', label: 'Beginner', className: 'text-mint border-mint/30' },
-  { value: 'intermediate', label: 'Intermediate', className: 'text-amber-400 border-amber-400/30' },
-  { value: 'advanced', label: 'Advanced', className: 'text-coral border-coral/30' }
+  { value: 'beginner', label: 'Beginner', level: 1 },
+  { value: 'intermediate', label: 'Intermediate', level: 2 },
+  { value: 'advanced', label: 'Advanced', level: 3 }
 ];
 
 export const difficultyOf = (value) => DIFFICULTIES.find((d) => d.value === value) || DIFFICULTIES[0];
 
+// Moderation status colours are semantic (they stay the same on every page) and always come with the word
 export const STATUS_STYLES = {
-  pending: 'text-amber-400 border-amber-400/30 bg-amber-400/5',
-  approved: 'text-mint border-mint/30 bg-mint/5',
-  featured: 'text-lilac-300 border-lilac-400/40 bg-lilac-400/10',
-  rejected: 'text-coral border-coral/30 bg-coral/5'
+  pending: 'border-hazard text-hazard',
+  approved: 'border-oxide text-oxide',
+  featured: 'border-trace text-trace',
+  rejected: 'border-signal text-signal'
 };
+
+// Zero-padded counters for ranks, levels and step numbers (01, 02 …)
+export const pad = (n, width = 2) => String(n).padStart(width, '0');
 
 // Turns a YouTube/Vimeo link into an embeddable URL, or null if unsupported
 export function embedUrl(url) {

@@ -12,7 +12,8 @@ export default function ConfirmButton({ onConfirm, children, confirmLabel = 'Cli
     <button
       type="button"
       disabled={disabled}
-      className={className}
+      className={`${className} ${armed ? '!text-signal' : ''}`}
+      aria-live="polite"
       onClick={() => {
         if (armed) {
           setArmed(false);

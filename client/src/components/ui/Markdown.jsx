@@ -5,7 +5,7 @@ const MarkdownRenderer = lazy(() => import('./MarkdownRenderer'));
 
 export default function Markdown(props) {
   return (
-    <Suspense fallback={<div className="h-24 animate-pulse rounded-lg bg-ink-850/60" />}>
+    <Suspense fallback={<div className="skeleton h-24" />}>
       <MarkdownRenderer {...props} />
     </Suspense>
   );

@@ -22,36 +22,36 @@ export default function UsersAdmin() {
     }
   };
 
-  if (loading && !data) return <Spinner />;
+  if (loading && !data) return <Spinner label="Loading users" />;
   return (
-    <div className="overflow-x-auto rounded-xl border border-ink-700">
-      <table className="w-full min-w-[640px] text-left text-sm">
-        <thead className="bg-ink-850 text-paper-faint">
+    <div className="overflow-x-auto border border-line-strong">
+      <table className="w-full min-w-[640px] text-left">
+        <thead className="bg-surface">
           <tr>
-            <th className="px-4 py-3 font-medium">Developer</th>
-            <th className="px-4 py-3 font-medium">Joined</th>
-            <th className="px-4 py-3 text-right font-medium">Games</th>
-            <th className="px-4 py-3 text-right font-medium">Tutorials</th>
-            <th className="px-4 py-3 font-medium">Role</th>
+            <th className="label mb-0 border-b border-line-strong px-4 py-3 text-ink-faint">Developer</th>
+            <th className="label mb-0 border-b border-line-strong px-4 py-3 text-ink-faint">Joined</th>
+            <th className="label mb-0 border-b border-line-strong px-4 py-3 text-right text-ink-faint">Games</th>
+            <th className="label mb-0 border-b border-line-strong px-4 py-3 text-right text-ink-faint">Tutorials</th>
+            <th className="label mb-0 border-b border-line-strong px-4 py-3 text-ink-faint">Role</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-ink-700">
+        <tbody>
           {data.map((u) => (
-            <tr key={u.id}>
+            <tr key={u.id} className="border-b border-dotted border-line last:border-b-0 hover:bg-raised">
               <td className="px-4 py-3">
-                <Link to={`/u/${u.username}`} className="flex items-center gap-3 hover:text-lilac-200">
+                <Link to={`/u/${u.username}`} className="group flex items-center gap-3">
                   <Avatar user={u} size={28} />
                   <span>
-                    <span className="block font-medium">{u.displayName}</span>
-                    <span className="block text-xs text-paper-faint">{u.email}</span>
+                    <span className="block text-body-sm font-semibold text-ink group-hover:text-channel">{u.displayName}</span>
+                    <span className="block text-[12px] leading-4 text-ink-faint">{u.email}</span>
                   </span>
                 </Link>
               </td>
-              <td className="px-4 py-3 text-paper-muted">{formatDate(u.createdAt)}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{u.gameCount}</td>
-              <td className="px-4 py-3 text-right tabular-nums">{u.tutorialCount}</td>
+              <td className="micro px-4 py-3 text-ink-muted">{formatDate(u.createdAt)}</td>
+              <td className="px-4 py-3 text-right font-mono text-data tabular-nums text-ink">{String(u.gameCount).padStart(2, '0')}</td>
+              <td className="px-4 py-3 text-right font-mono text-data tabular-nums text-ink">{String(u.tutorialCount).padStart(2, '0')}</td>
               <td className="px-4 py-3">
-                <select className="input w-auto py-1 text-sm" value={u.role} disabled={u.id === me.id}
+                <select className="input w-auto py-[3px] text-[13px]" value={u.role} disabled={u.id === me.id}
                   onChange={(e) => setRole(u, e.target.value)} aria-label={`Role for ${u.displayName}`}
                   title={u.id === me.id ? 'You cannot change your own role' : undefined}>
                   <option value="developer">Developer</option>

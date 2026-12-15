@@ -7,6 +7,7 @@ import ModulePicker from '../components/games/ModulePicker';
 import MarkdownEditor from '../components/tutorials/MarkdownEditor';
 import Spinner from '../components/ui/Spinner';
 import ErrorState from '../components/ui/ErrorState';
+import FormSection from '../components/ui/FormSection';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { gameService } from '../services/gameService';
@@ -88,12 +89,12 @@ export default function GameFormPage() {
     }
   };
 
-  if (loading) return <div className="mx-auto max-w-4xl px-6"><Spinner /></div>;
-  if (loadError) return <div className="mx-auto max-w-4xl px-6 py-16"><ErrorState error={loadError} /></div>;
+  if (loading) return <div className="mx-auto max-w-4xl px-4 sm:px-6"><Spinner label="Loading game" /></div>;
+  if (loadError) return <div className="mx-auto max-w-4xl px-4 py-16 sm:px-6"><ErrorState error={loadError} /></div>;
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
-      <PageHeader title={editing ? `Edit ${form.title || 'game'}` : 'Submit a game'}>
+      <PageHeader eyebrow={editing ? 'Games · edit' : 'Games · new submission'} title={editing ? <>edit {form.title || 'game'}</> : 'submit a game'}>
         {editing
           ? 'Changes go live straight away.'
           : isAdmin
@@ -101,36 +102,37 @@ export default function GameFormPage() {
             : 'A core maintainer reviews every submission before it appears in the showcase. You can see it on your profile in the meantime.'}
       </PageHeader>
 
-      <form onSubmit={submit} className="mt-8 space-y-10" noValidate>
-        <section className="grid gap-6 md:grid-cols-2">
-          <div className="space-y-5">
-            <Field label="Title" htmlFor="title" error={errors.title}>
-              <input id="title" className="input" required maxLength={100} value={form.title} onChange={set('title')} />
+      <form onSubmit={submit} className="mt-10 space-y-8" noValidate>
+        <FormSection n={1} title="Basics">
+          <div className="grid gap-6 md:grid-cols-2">
+            <div className="space-y-5">
+              <Field label="Title" htmlFor="title" error={errors.title}>
+                <input id="title" className="input" required maxLength={100} value={form.title} onChange={set('title')} />
+              </Field>
+              <Field label="Tagline" htmlFor="tagline" hint="One sentence shown on the game card." error={errors.tagline}>
+                <input id="tagline" className="input" maxLength={160} value={form.tagline} onChange={set('tagline')} />
+              </Field>
+              <Field label="Version" htmlFor="version" error={errors.version}>
+                <input id="version" className="input" value={form.version} onChange={set('version')} />
+              </Field>
+              {isAdmin && (
+                <label className="flex items-center gap-3 text-body-sm text-ink-muted">
+                  <input type="checkbox" checked={Boolean(form.isOfficial)} onChange={(e) => setForm((f) => ({ ...f, isOfficial: e.target.checked }))} />
+                  Official core-team demo
+                </label>
+              )}
+            </div>
+            <Field label="Cover image" hint="A screenshot works best. Without one, the game gets a generated cover." error={errors.coverImageId}>
+              <ImageUpload
+                previewUrl={form.coverPreview}
+                onUploaded={({ id: imageId, url }) => setForm((f) => ({ ...f, coverImageId: imageId, coverPreview: url }))}
+                onClear={() => setForm((f) => ({ ...f, coverImageId: null, coverPreview: null }))}
+              />
             </Field>
-            <Field label="Tagline" htmlFor="tagline" hint="One sentence shown on the game card." error={errors.tagline}>
-              <input id="tagline" className="input" maxLength={160} value={form.tagline} onChange={set('tagline')} />
-            </Field>
-            <Field label="Version" htmlFor="version" error={errors.version}>
-              <input id="version" className="input font-mono" value={form.version} onChange={set('version')} />
-            </Field>
-            {isAdmin && (
-              <label className="flex items-center gap-2 text-sm text-paper-muted">
-                <input type="checkbox" checked={Boolean(form.isOfficial)} onChange={(e) => setForm((f) => ({ ...f, isOfficial: e.target.checked }))} />
-                Official core-team demo
-              </label>
-            )}
           </div>
-          <Field label="Cover image" hint="A screenshot works best. Without one, the game gets a generated cover." error={errors.coverImageId}>
-            <ImageUpload
-              previewUrl={form.coverPreview}
-              onUploaded={({ id: imageId, url }) => setForm((f) => ({ ...f, coverImageId: imageId, coverPreview: url }))}
-              onClear={() => setForm((f) => ({ ...f, coverImageId: null, coverPreview: null }))}
-            />
-          </Field>
-        </section>
+        </FormSection>
 
-        <section className="space-y-5">
-          <h2 className="text-xl font-bold">Links</h2>
+        <FormSection n={2} title="Links">
           <div className="grid gap-5 md:grid-cols-2">
             <Field label="Windows build" htmlFor="windowsUrl" hint="Direct link to a .zip or .exe, e.g. a GitHub release asset." error={errors.windowsUrl}>
               <input id="windowsUrl" type="url" className="input" placeholder="https://" value={form.windowsUrl} onChange={set('windowsUrl')} />
@@ -145,26 +147,23 @@ export default function GameFormPage() {
               <input id="videoUrl" type="url" className="input" placeholder="https://youtube.com/watch?v=…" value={form.videoUrl} onChange={set('videoUrl')} />
             </Field>
           </div>
-        </section>
+        </FormSection>
 
-        <section>
-          <h2 className="text-xl font-bold">Engine modules</h2>
-          <p className="mb-3 mt-1 text-sm text-paper-muted">Tick every module the game references. Players filter the showcase by these.</p>
+        <FormSection n={3} title="Engine modules" note="Tick every module the game references. Players filter the showcase by these.">
           <ModulePicker value={form.modules} onChange={set('modules')} />
-          {errors.modules && <p className="mt-1 text-xs text-coral">{errors.modules}</p>}
-        </section>
+          {errors.modules && <p className="mt-2 text-[12px] font-medium leading-4 text-signal">ERR · {errors.modules}</p>}
+        </FormSection>
 
-        <section>
-          <h2 className="mb-3 text-xl font-bold">Description</h2>
+        <FormSection n={4} title="Description">
           <MarkdownEditor id="description" value={form.description} onChange={set('description')} />
-        </section>
+        </FormSection>
 
         {errors.form && <ErrorState error={{ message: errors.form }} />}
-        <div className="flex gap-3 border-t border-ink-700 pt-6">
-          <button className="btn-primary px-6" disabled={saving}>
-            {saving ? 'Saving…' : editing ? 'Save changes' : isAdmin ? 'Publish game' : 'Submit for review'}
+        <div className="flex gap-3 border-t border-line-strong pt-6">
+          <button className="btn-primary btn-lg" disabled={saving}>
+            {saving ? <>Saving<span className="spin" /></> : editing ? 'Save changes' : isAdmin ? 'Publish game' : 'Submit for review'}
           </button>
-          <button type="button" className="btn-ghost" onClick={() => navigate(-1)}>Cancel</button>
+          <button type="button" className="btn-ghost btn-lg" onClick={() => navigate(-1)}>Cancel</button>
         </div>
       </form>
     </div>

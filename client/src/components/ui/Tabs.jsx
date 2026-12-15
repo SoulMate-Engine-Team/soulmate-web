@@ -1,21 +1,24 @@
-// Segmented control used for page-level tabs
+// Segmented control for page-level tabs: square cells, active cell raised with a channel underline
 export default function Tabs({ tabs, value, onChange }) {
   return (
-    <div role="tablist" className="inline-flex flex-wrap gap-1 rounded-lg border border-ink-700 bg-ink-950 p-1">
-      {tabs.map((t) => (
-        <button
-          key={t.value}
-          role="tab"
-          aria-selected={value === t.value}
-          onClick={() => onChange(t.value)}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-            value === t.value ? 'bg-ink-700 text-paper' : 'text-paper-muted hover:text-paper'
-          }`}
-        >
-          {t.label}
-          {t.count !== undefined && <span className="ml-1.5 text-paper-faint">{t.count}</span>}
-        </button>
-      ))}
+    <div role="tablist" className="inline-flex max-w-full flex-wrap border border-line-strong">
+      {tabs.map((t) => {
+        const on = value === t.value;
+        return (
+          <button
+            key={t.value}
+            role="tab"
+            aria-selected={on}
+            onClick={() => onChange(t.value)}
+            className={`inline-flex h-9 items-center gap-2 border-r border-line px-4 font-mono text-label font-semibold uppercase transition-colors duration-fast ease-step last:border-r-0 ${
+              on ? 'bg-raised text-ink shadow-[inset_0_-3px_0_rgb(var(--channel))]' : 'text-ink-muted hover:text-ink'
+            }`}
+          >
+            {t.label}
+            {t.count !== undefined && <span className={`micro tabular-nums ${on ? 'text-channel' : 'text-ink-faint'}`}>{String(t.count).padStart(2, '0')}</span>}
+          </button>
+        );
+      })}
     </div>
   );
 }

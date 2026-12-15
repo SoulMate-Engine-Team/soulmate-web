@@ -9,6 +9,8 @@ import { useToast } from '../../context/ToastContext';
 import { tutorialService } from '../../services/tutorialService';
 import { formatDate } from '../../utils/format';
 
+const textBtn = 'micro font-semibold text-ink-faint hover:text-ink';
+
 function CommentItem({ comment, onChanged }) {
   const { user, isAdmin } = useAuth();
   const toast = useToast();
@@ -37,29 +39,29 @@ function CommentItem({ comment, onChanged }) {
 
   const mine = user?.id === comment.author.id;
   return (
-    <li className="flex gap-3 py-4">
+    <li className="flex gap-4 border-b border-dotted border-line py-4">
       <Avatar user={comment.author} size={32} />
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-baseline gap-x-2">
-          <Link to={`/u/${comment.author.username}`} className="font-semibold hover:text-lilac-200">{comment.author.displayName}</Link>
-          {comment.author.role === 'admin' && <span className="text-xs text-lilac-300">Core team</span>}
-          <span className="text-xs text-paper-faint">{formatDate(comment.createdAt)}{comment.updatedAt !== comment.createdAt && ' (edited)'}</span>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Link to={`/u/${comment.author.username}`} className="text-body-sm font-semibold text-ink hover:text-channel">{comment.author.displayName}</Link>
+          {comment.author.role === 'admin' && <span className="tag-channel">Core team</span>}
+          <span className="micro text-ink-faint">{formatDate(comment.createdAt)}{comment.updatedAt !== comment.createdAt && ' · edited'}</span>
         </div>
         {editing ? (
-          <div className="mt-2 space-y-2">
+          <div className="mt-3 space-y-3">
             <textarea className="input min-h-20" value={body} onChange={(e) => setBody(e.target.value)} aria-label="Edit comment" />
-            <div className="flex gap-2">
-              <button className="btn-primary py-1.5" onClick={save} disabled={!body.trim()}>Save</button>
-              <button className="btn-ghost py-1.5" onClick={() => { setEditing(false); setBody(comment.body); }}>Cancel</button>
+            <div className="flex gap-3">
+              <button className="btn-primary btn-sm" onClick={save} disabled={!body.trim()}>Save</button>
+              <button className="btn-ghost btn-sm" onClick={() => { setEditing(false); setBody(comment.body); }}>Cancel</button>
             </div>
           </div>
         ) : (
-          <p className="mt-1 whitespace-pre-line text-paper-muted">{comment.body}</p>
+          <p className="mt-2 whitespace-pre-line text-body-sm text-ink-muted">{comment.body}</p>
         )}
         {!editing && (mine || isAdmin) && (
-          <div className="mt-1 flex gap-3 text-xs">
-            {mine && <button className="text-paper-faint hover:text-paper" onClick={() => setEditing(true)}>Edit</button>}
-            <ConfirmButton className="text-paper-faint hover:text-coral" confirmLabel="Confirm delete" onConfirm={remove}>Delete</ConfirmButton>
+          <div className="mt-2 flex gap-4">
+            {mine && <button className={textBtn} onClick={() => setEditing(true)}>Edit</button>}
+            <ConfirmButton className={textBtn} confirmLabel="Confirm delete" onConfirm={remove}>Delete</ConfirmButton>
           </div>
         )}
       </div>
@@ -90,18 +92,24 @@ export default function CommentSection({ tutorialId }) {
 
   return (
     <section aria-labelledby="comments-heading" className="mt-16">
-      <h2 id="comments-heading" className="text-2xl font-bold">Discussion {comments && <span className="text-paper-faint">({comments.length})</span>}</h2>
+      <h2 id="comments-heading" className="headline flex items-baseline gap-3 border-b border-line-strong pb-4 text-headline-md">
+        discussion {comments && <span className="micro font-medium text-ink-faint">{String(comments.length).padStart(2, '0')} comments</span>}
+      </h2>
       {user ? (
-        <form onSubmit={post} className="mt-4 space-y-2">
+        <form onSubmit={post} className="mt-6 space-y-3">
           <textarea className="input min-h-20" placeholder="Ask a question or share a tip" value={body} maxLength={2000}
             onChange={(e) => setBody(e.target.value)} aria-label="Comment" />
-          <button className="btn-primary" disabled={posting || !body.trim()}>Post comment</button>
+          <div className="flex items-center justify-between gap-3">
+            <button className="btn-primary" disabled={posting || !body.trim()}>Post comment</button>
+            <span className="micro tabular-nums text-ink-faint">{body.length}/2000</span>
+          </div>
         </form>
       ) : (
-        <p className="mt-4 text-sm text-paper-muted"><Link to="/login" className="link">Sign in</Link> to join the discussion.</p>
+        <p className="mt-6 border border-dashed border-line-strong p-4 text-body-sm text-ink-muted"><Link to="/login" className="link">Sign in</Link> to join the discussion.</p>
       )}
-      {loading ? <Spinner /> : (
-        <ul className="mt-4 divide-y divide-ink-700">
+      {loading ? <Spinner label="Loading comments" /> : (
+        <ul className="mt-4">
+          {comments.length === 0 && <li className="log py-4 text-ink-faint">No comments yet · be the first</li>}
           {comments.map((c) => <CommentItem key={c.id} comment={c} onChanged={reload} />)}
         </ul>
       )}

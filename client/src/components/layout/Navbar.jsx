@@ -3,7 +3,9 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { Menu, X, LogOut, User, Library, ShieldCheck, Plus } from 'lucide-react';
 import Logo from './Logo';
 import Avatar from '../ui/Avatar';
+import Switch from '../ui/Switch';
 import { useAuth } from '../../context/AuthContext';
+import { useCrt } from '../../hooks/useCrt';
 
 const LINKS = [
   { to: '/games', label: 'Games' },
@@ -12,8 +14,12 @@ const LINKS = [
   { to: '/analytics', label: 'Analytics' }
 ];
 
+const index = (i) => String(i + 1).padStart(2, '0');
+
 const navClass = ({ isActive }) =>
-  `rounded-md px-3 py-2 text-sm font-medium transition-colors ${isActive ? 'text-paper' : 'text-paper-muted hover:text-paper'}`;
+  `relative inline-flex h-12 items-center gap-1.5 font-mono text-label font-semibold uppercase transition-colors ${
+    isActive ? 'text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-[3px] after:bg-channel' : 'text-ink-muted hover:text-ink'
+  }`;
 
 function UserMenu() {
   const { user, isAdmin, logout } = useAuth();
@@ -32,24 +38,24 @@ function UserMenu() {
     };
   }, []);
 
-  const item = 'flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-paper-muted hover:bg-ink-800 hover:text-paper';
+  const item = 'flex h-10 w-full items-center gap-3 px-4 text-left font-mono text-label font-semibold uppercase text-ink-muted hover:bg-raised hover:text-ink';
   return (
     <div className="relative" ref={ref}>
-      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex items-center gap-2 rounded-full">
+      <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu" className="flex items-center">
         <Avatar user={user} size={32} />
         <span className="sr-only">Account menu</span>
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-ink-700 bg-ink-850 p-1.5 shadow-2xl shadow-ink-950" onClick={() => setOpen(false)}>
-          <div className="px-3 py-2">
-            <p className="text-sm font-semibold text-paper">{user.displayName}</p>
-            <p className="text-xs text-paper-faint">{isAdmin ? 'Core maintainer' : 'Developer'}</p>
+        <div role="menu" className="panel absolute right-0 z-40 mt-2 w-60 py-2" onClick={() => setOpen(false)}>
+          <div className="border-b border-line-strong px-4 pb-3 pt-1">
+            <p className="text-body-sm font-semibold text-ink">{user.displayName}</p>
+            <p className="micro mt-1 text-ink-faint">{isAdmin ? 'Core maintainer' : 'Developer'} · @{user.username}</p>
           </div>
-          <Link role="menuitem" to={`/u/${user.username}`} className={item}><User size={15} /> Profile</Link>
-          <Link role="menuitem" to="/library" className={item}><Library size={15} /> My library</Link>
-          {isAdmin && <Link role="menuitem" to="/admin" className={item}><ShieldCheck size={15} /> Admin dashboard</Link>}
+          <Link role="menuitem" to={`/u/${user.username}`} className={item}><User size={16} /> Profile</Link>
+          <Link role="menuitem" to="/library" className={item}><Library size={16} /> My library</Link>
+          {isAdmin && <Link role="menuitem" to="/admin" className={item}><ShieldCheck size={16} /> Admin dashboard</Link>}
           <button role="menuitem" className={item} onClick={() => { logout(); navigate('/'); }}>
-            <LogOut size={15} /> Sign out
+            <LogOut size={16} /> Sign out
           </button>
         </div>
       )}
@@ -59,6 +65,7 @@ function UserMenu() {
 
 export default function Navbar() {
   const { user, loading } = useAuth();
+  const [crt, toggleCrt] = useCrt();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   useEffect(() => {
@@ -66,42 +73,50 @@ export default function Navbar() {
   }, [location.pathname]);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-ink-700/70 bg-ink-900/90 backdrop-blur">
-      <nav className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4 sm:px-6" aria-label="Main">
+    <header className="sticky top-0 z-30 border-b border-line-strong bg-void">
+      <nav className="mx-auto flex h-12 max-w-container items-center gap-8 px-4 sm:px-6" aria-label="Main">
         <Logo />
-        <div className="hidden items-center gap-1 md:flex">
-          {LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} className={navClass}>{l.label}</NavLink>
+        <div className="hidden h-full items-center gap-6 md:flex">
+          {LINKS.map((l, i) => (
+            <NavLink key={l.to} to={l.to} className={navClass}>
+              <small className="micro text-ink-faint">{index(i)}</small>{l.label}
+            </NavLink>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-3">
+          <Switch label="CRT FX" checked={crt} onChange={toggleCrt} className="hidden lg:inline-flex" />
           {!loading && !user && (
             <>
-              <Link to="/login" className="btn-ghost hidden sm:inline-flex">Sign in</Link>
-              <Link to="/register" className="btn-primary">Create account</Link>
+              <Link to="/login" className="btn-ghost btn-sm hidden sm:inline-flex">Sign in</Link>
+              <Link to="/register" className="btn-primary btn-sm">Create account</Link>
             </>
           )}
           {user && (
             <>
-              <Link to="/games/new" className="btn-secondary hidden sm:inline-flex"><Plus size={16} /> Submit a game</Link>
+              <Link to="/games/new" className="btn-secondary btn-sm hidden sm:inline-flex"><Plus size={14} /> Submit a game</Link>
               <UserMenu />
             </>
           )}
-          <button className="btn-ghost px-2 md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-expanded={mobileOpen} aria-label="Menu">
-            {mobileOpen ? <X size={20} /> : <Menu size={20} />}
+          <button className="btn-secondary btn-sm btn-icon md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-expanded={mobileOpen} aria-label="Menu">
+            {mobileOpen ? <X size={16} /> : <Menu size={16} />}
           </button>
         </div>
       </nav>
       {mobileOpen && (
-        <div className="border-t border-ink-700 px-4 py-3 md:hidden">
-          {LINKS.map((l) => (
-            <NavLink key={l.to} to={l.to} className={({ isActive }) => `block ${navClass({ isActive })}`}>{l.label}</NavLink>
+        <div className="border-t border-line-strong px-4 py-2 md:hidden">
+          {LINKS.map((l, i) => (
+            <NavLink key={l.to} to={l.to} className={({ isActive }) => `flex h-12 items-center gap-3 border-b border-line font-mono text-label font-semibold uppercase ${isActive ? 'text-channel' : 'text-ink-muted'}`}>
+              <small className="micro text-ink-faint">{index(i)}</small>{l.label}
+            </NavLink>
           ))}
-          {user ? (
-            <NavLink to="/games/new" className={({ isActive }) => `block ${navClass({ isActive })}`}>Submit a game</NavLink>
-          ) : (
-            <NavLink to="/login" className={({ isActive }) => `block ${navClass({ isActive })}`}>Sign in</NavLink>
-          )}
+          <div className="flex h-12 items-center justify-between">
+            {user ? (
+              <NavLink to="/games/new" className="font-mono text-label font-semibold uppercase text-ink-muted">+ Submit a game</NavLink>
+            ) : (
+              <NavLink to="/login" className="font-mono text-label font-semibold uppercase text-ink-muted">Sign in</NavLink>
+            )}
+            <Switch label="CRT FX" checked={crt} onChange={toggleCrt} />
+          </div>
         </div>
       )}
     </header>
