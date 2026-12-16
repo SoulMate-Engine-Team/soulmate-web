@@ -4,6 +4,8 @@
  * Downloads, reviews and comments start at zero and come from real use of the site.
  * Refuses to run on a database that already has users (use npm run db:reset to start over).
  */
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const { pool, transaction } = require('../config/db');
 const migrate = require('./migrate');
@@ -31,17 +33,18 @@ const MODULES = [
 ];
 
 const CORE_TEAM = [
-  ['volkanzeki', 'Volkan Zeki', 'Team lead. Renderer, textures and graphics resources, resource manager, performance measurements, chunk rendering and management, FPS controller, world interactions, real-time and baked lighting, and a demo game.'],
-  ['denizkilicoglu', 'Deniz Kılıçoğlu', 'Scene manager and its thread-safety tests, statement of work (SOW), website and a demo game.'],
-  ['berksonmezates', 'Berk Sönmezateş', 'Input module, math library, clicker game tutorial and a demo game.'],
-  ['ardagonuldinc', 'Arda Orçun Gönüldinç', 'Audio, resource manager, logger, hot reloading, file format system and a demo game.'],
-  ['alarakilicarslan', 'Alara Başak Kılıçarslan', 'Color helpers, input module documentation, statement of work (SOW), website and a demo game.']
+  ['volkanzeki', 'Volkan Zeki', 'Team lead. Core loop and ECS.'],
+  ['denizkilicoglu', 'Deniz Kılıçoğlu', 'Rendering and the OpenGL pipeline.'],
+  ['berksonmezates', 'Berk Sönmezateş', 'Audio and resource management.'],
+  ['ardagonuldinc', 'Arda Orçun Gönüldinç', 'ECS benchmarks, CI and GitHub automation.'],
+  ['alarakilicarslan', 'Alara Başak Kılıçarslan', 'Math library, UI helpers and 2D demos.']
 ];
 
+// Engine repository. Replace the download links with direct release-asset links once you publish builds.
 const REPO = 'https://github.com/SoulMate-Engine-Team/soulmate-engine-main';
 const RELEASES = `${REPO}/releases/latest`;
 
-// [title, tagline, description, modules, author username, status]
+// [title, tagline, description, modules, author username, status, source repo (optional, defaults to the engine repo)]
 const OFFICIAL_DEMOS = [
   ['Minecraft', 'A voxel sandbox: break and place blocks in a 3D world.',
     '## About\nThe largest Soul-Mate demo. A chunked voxel world rendered in 3D with a first-person camera, block breaking and placing.\n\n## What it shows\n- 3D rendering with lighting\n- Mouse-look with a locked cursor\n- Physics and collision against voxels\n- Loading block textures through the resource manager and texture atlas',
@@ -55,13 +58,13 @@ const OFFICIAL_DEMOS = [
     '## About\nA 2D arcade game about steering a rocket with thrust and gravity.\n\n## What it shows\n- Rigid-body physics with gravity\n- Polled keyboard input\n- 2D rendering',
     ['EngineCore', 'ModuleManager', 'WindowManager', 'InputModule', 'RendererModule', 'PhysicsModule', 'MathLibrary', 'AudioModule'],
     'ardagonuldinc', 'featured'],
-  ['Snake', 'The classic, written in a few hundred lines of C#.',
-    '## About\nClassic grid-based Snake. A good first read if you are new to the engine: the whole game fits in a handful of files.\n\n## What it shows\n- The game loop with a fixed tick\n- Keyboard events\n- Scene restart on game over',
-    ['EngineCore', 'WindowManager', 'InputModule', 'RendererModule', 'SceneManager'],
-    'denizkilicoglu', 'approved'],
-  ['Clicker Game', 'An incremental clicker with upgrades.',
-    '## About\nClick, earn, buy upgrades, repeat.\n\n## What it shows\n- Mouse input and buttons from the UI helpers\n- Text rendering for counters\n- Saving progress to a file',
-    ['EngineCore', 'WindowManager', 'InputModule', 'RendererModule', 'UIHelpers', 'TextRendering'],
+  ['Snake', 'Classic Snake on a 20 x 20 grid, with five levels that get faster.',
+    '## About\nSteer the snake with WASD or the arrow keys, eat apples and avoid the walls and your own tail. Every 5 apples the snake changes colour and speeds up; eat 25 to win. Apples are worth more points on higher levels.\n\n## Controls\n- **WASD / arrow keys**: steer\n- **P**: pause and resume\n- **Esc**: pause, or back to the menu\n- **Enter**: start or play again\n\n## What it shows\n- Grid movement on a fixed time step, independent of the frame rate\n- Rotating sprites and colour changes through sprite-sheet frames\n- On-screen text drawn with a bitmap font (a custom `IDrawable`)\n- Menu, pause, game-over and win screens built by changing `RendererModule.Drawables`\n\nRebuild it yourself with the **Build Snake from scratch** tutorial.',
+    ['EngineCore', 'ModuleManager', 'WindowManager', 'InputModule', 'RendererModule'],
+    'denizkilicoglu', 'approved', 'https://github.com/SoulMate-Engine-Team/sneyk-demo'],
+  ['Clicker Game', 'Click, buy upgrades and let a robot click for you.',
+    '## About\nClick the big button to earn points. Spend them on upgrades that give more points per click, and on an auto clicker that clicks for you: five levels, from every 5 seconds down to every second.\n\n## What it shows\n- Sprite-sheet buttons with normal, pressed, can\'t-afford and maxed states\n- Mouse input with round and rectangular hit tests, including high-DPI screens\n- Sound effects, one sound reused at different pitches\n- Timers driven by delta time\n\nBuild it yourself with the **Make your first game: a Clicker** tutorial.',
+    ['EngineCore', 'ModuleManager', 'WindowManager', 'InputModule', 'RendererModule', 'AudioModule'],
     'berksonmezates', 'approved'],
   ['Flappy Bird', 'A small Flappy Bird clone.',
     '## About\nA tiny side project: tap to flap between pipes.\n\n## What it shows\n- Importing only the modules a small 2D game needs\n- Simple collision',
@@ -71,174 +74,48 @@ const OFFICIAL_DEMOS = [
 
 
 
-const T = (strings) => strings.join('\n');
+// Tutorials live as Markdown files in db/tutorials (one file per tutorial, sorted by file name).
+// Each file starts with a small header:
+//   ---
+//   title: ...
+//   summary: ...
+//   difficulty: beginner | intermediate | advanced
+//   minutes: 20
+//   author: <core team username>
+//   modules: RendererModule, InputModule
+//   ---
+const TUTORIALS_DIR = path.join(__dirname, 'tutorials');
 
-// [title, summary, difficulty, minutes, modules, author, content]
-const TUTORIALS = [
-  ['Your first window and a moving sprite', 'From an empty folder to a sprite you can move with the arrow keys, in your own IDE.', 'beginner', 20,
-    ['EngineCore', 'WindowManager', 'InputModule', 'RendererModule'], 'alarakilicarslan', T([
-      'Soul-Mate has no editor. You build games in the IDE you already use: Visual Studio, Rider or VS Code.',
-      '',
-      '> The code in this guide shows the shape of the API. Check the engine repository for exact names.',
-      '',
-      '## Create a project',
-      '```bash',
-      'dotnet new console -n MyFirstGame',
-      'cd MyFirstGame',
-      '```',
-      '',
-      '## Reference only the modules you need',
-      'Add the engine projects to your solution and reference the core loop, window, input and renderer. Leave audio and physics out: they will not be loaded.',
-      '',
-      '## Write the game',
-      '```csharp',
-      'var engine = new EngineCore();',
-      'engine.RegisterModule(new WindowManager(1280, 720, "My first game"));',
-      'engine.RegisterModule(new InputModule());',
-      'engine.RegisterModule(new RendererModule());',
-      '',
-      'var player = new Vector2(640, 360);',
-      'const float speed = 240f;',
-      '',
-      'engine.OnUpdate += dt =>',
-      '{',
-      '    if (Input.IsKeyDown(Key.Right)) player.X += speed * dt;',
-      '    if (Input.IsKeyDown(Key.Left))  player.X -= speed * dt;',
-      '};',
-      'engine.Run();',
-      '```',
-      '',
-      '## Run it',
-      '```bash',
-      'dotnet run',
-      '```',
-      'A window opens and the arrow keys move the sprite.',
-      '',
-      '## Commit',
-      'Your scene is plain C#, so `git diff` shows exactly what changed.'
-    ])],
-  ['Import only what you need', 'How the module manager loads the subsystems you list and nothing else.', 'beginner', 10,
-    ['ModuleManager', 'EngineCore'], 'volkanzeki', T([
-      'Every feature of Soul-Mate is an opt-in module. A game that only needs input and a window ships without the renderer or physics.',
-      '',
-      '## List your modules',
-      '```csharp',
-      'engine.RegisterModule(new WindowManager(800, 600, "Tiny"));',
-      'engine.RegisterModule(new InputModule());',
-      '```',
-      '',
-      '## Check the startup log',
-      'The log lists each initialised module. Anything you did not register is not there.',
-      '',
-      '## Replace a module',
-      'Modules depend on the core, not on each other, so you can swap one for your own implementation without touching the rest.'
-    ])],
-  ['Loading textures with the resource manager', 'Let the engine track GPU memory so you never leak a texture again.', 'intermediate', 25,
-    ['ResourceManager', 'RendererModule', 'AssetImporter'], 'berksonmezates', T([
-      'Textures, meshes and audio buffers live outside the .NET garbage collector. The resource manager tracks them for you.',
-      '',
-      '## Load a texture',
-      '```csharp',
-      'var texture = Resources.Load<Texture2D>("assets/player.png");',
-      '```',
-      '',
-      '## Import a whole folder',
-      '```csharp',
-      'Resources.ImportDirectory("assets", recursive: true);',
-      '```',
-      '',
-      '## Unload with the scene',
-      'When a scene unloads, its resources are disposed and their GPU handles released.'
-    ])],
-  ['Entities, components and systems', 'Model game objects as data and behaviour as systems.', 'intermediate', 30,
-    ['ECS', 'SceneManager', 'EngineCore'], 'ardagonuldinc', T([
-      'ECS separates identity (entities), data (components) and behaviour (systems).',
-      '',
-      '## Define components',
-      '```csharp',
-      'public struct Position { public Vector2 Value; }',
-      'public struct Velocity { public Vector2 Value; }',
-      '```',
-      '',
-      '## Write a system',
-      '```csharp',
-      'public class MovementSystem : ISystem',
-      '{',
-      '    public void Update(World world, float dt)',
-      '    {',
-      '        foreach (var (pos, vel) in world.Query<Position, Velocity>())',
-      '            pos.Value += vel.Value * dt;',
-      '    }',
-      '}',
-      '```',
-      '',
-      '## Spawn entities',
-      '```csharp',
-      'var e = world.Create(new Position(), new Velocity { Value = new(50, 0) });',
-      '```'
-    ])],
-  ['Tweak values while the game runs', 'Use hot reload to tune speed, colours and level data without restarting.', 'beginner', 15,
-    ['HotReload', 'ResourceManager'], 'denizkilicoglu', T([
-      'Soul-Mate supports .NET hot reload for code and its own reloader for files and resources.',
-      '',
-      '## Start with hot reload',
-      '```bash',
-      'dotnet watch run',
-      '```',
-      '',
-      '## Change a constant',
-      'Edit `speed` and save. The running game picks up the new value.',
-      '',
-      '## Mark a file for reload',
-      '```csharp',
-      'HotReloader.Watch("levels/level1.json");',
-      '```',
-      '',
-      '## Know the limits',
-      'Edits that .NET hot reload cannot apply, such as changing a type\'s fields, still need a restart.'
-    ])],
-  ['A zero-allocation game loop', 'Keep the garbage collector quiet so frame times stay flat.', 'advanced', 40,
-    ['EngineCore', 'ECS', 'MathLibrary'], 'volkanzeki', T([
-      'A GC pause in the middle of a frame shows up as a stutter. The engine core allocates 0 bytes per frame; here is how to keep your game code the same.',
-      '',
-      '## Measure first',
-      '```csharp',
-      'long before = GC.GetAllocatedBytesForCurrentThread();',
-      '// run 1,000 frames',
-      'long after = GC.GetAllocatedBytesForCurrentThread();',
-      '```',
-      '',
-      '## Prefer structs and pre-allocated arrays',
-      'Store components in contiguous arrays of structs. Avoid `new` inside `Update`.',
-      '',
-      '## Avoid hidden allocations',
-      '- LINQ in hot paths',
-      '- Closures that capture locals',
-      '- String formatting every frame'
-    ])],
-  ['Write your own module', 'Add a custom subsystem without editing engine source.', 'advanced', 35,
-    ['ModuleManager', 'EngineCore'], 'ardagonuldinc', T([
-      'Anything the engine does through a module, you can do too.',
-      '',
-      '## Implement the interface',
-      '```csharp',
-      'public class AnalyticsModule : IModule',
-      '{',
-      '    public void Initialize(EngineCore engine) { }',
-      '    public void Update(float dt) { }',
-      '    public void Shutdown() { }',
-      '}',
-      '```',
-      '',
-      '## Register it',
-      '```csharp',
-      'engine.RegisterModule(new AnalyticsModule());',
-      '```',
-      '',
-      '## Keep dependencies one-way',
-      'Depend on the core only. Other modules should never need to know yours exists.'
-    ])]
-];
+function loadTutorials() {
+  return fs
+    .readdirSync(TUTORIALS_DIR)
+    .filter((f) => f.endsWith('.md'))
+    .sort()
+    .map((file) => {
+      const raw = fs.readFileSync(path.join(TUTORIALS_DIR, file), 'utf8').replace(/\r\n/g, '\n');
+      const match = raw.match(/^---\n([\s\S]*?)\n---\n([\s\S]*)$/);
+      if (!match) throw new Error(`${file}: missing the --- header block`);
+      const meta = Object.fromEntries(
+        match[1].split('\n').filter(Boolean).map((line) => {
+          const i = line.indexOf(':');
+          return [line.slice(0, i).trim(), line.slice(i + 1).trim()];
+        })
+      );
+      for (const key of ['title', 'summary', 'difficulty', 'minutes', 'author']) {
+        if (!meta[key]) throw new Error(`${file}: header is missing "${key}"`);
+      }
+      return {
+        file,
+        title: meta.title,
+        summary: meta.summary,
+        difficulty: meta.difficulty,
+        minutes: Number(meta.minutes),
+        author: meta.author,
+        modules: (meta.modules || '').split(',').map((m) => m.trim()).filter(Boolean),
+        content: match[2].trim() + '\n'
+      };
+    });
+}
 
 const CHANGELOG = [
   ['v0.4.0', 'Playable validation demo', '- First playable demo built only with the public API\n- Frame-time logging for the F1 performance criterion\n- Resource handle tracking in debug builds', '2026-11-22'],
@@ -279,27 +156,30 @@ async function seed() {
     };
     for (const u of CORE_TEAM) await addUser(u, 'admin', adminHash);
 
-    const addGame = async ({ title, tagline, description, modules, author, status, official }) => {
+    const addGame = async ({ title, tagline, description, modules, author, status, official, github }) => {
       const r = await c.query(
         `INSERT INTO games (author_id, title, tagline, description, github_url, windows_url, linux_url, status, is_official, version)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING id`,
-        [userIds[author], title, tagline, description, REPO, RELEASES, RELEASES, status, official, official ? '0.4.0' : '1.0.0']
+        [userIds[author], title, tagline, description, github || REPO, RELEASES, RELEASES, status, official, official ? '0.4.0' : '1.0.0']
       );
       const id = r.rows[0].id;
       for (const m of modules) await c.query('INSERT INTO game_modules VALUES ($1, $2)', [id, moduleIds[m]]);
       return id;
     };
-    for (const [title, tagline, description, modules, author, status] of OFFICIAL_DEMOS) {
-      await addGame({ title, tagline, description, modules, author, status, official: true });
+    for (const [title, tagline, description, modules, author, status, github] of OFFICIAL_DEMOS) {
+      await addGame({ title, tagline, description, modules, author, status, official: true, github });
     }
 
-    for (const [title, summary, difficulty, minutes, modules, author, content] of TUTORIALS) {
+    for (const t of loadTutorials()) {
+      if (!userIds[t.author]) throw new Error(`${t.file}: unknown author "${t.author}"`);
+      const unknown = t.modules.filter((m) => !moduleIds[m]);
+      if (unknown.length) throw new Error(`${t.file}: unknown module(s) ${unknown.join(', ')}`);
       const r = await c.query(
         `INSERT INTO tutorials (author_id, title, summary, content, difficulty, estimated_minutes)
          VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
-        [userIds[author], title, summary, content, difficulty, minutes]
+        [userIds[t.author], t.title, t.summary, t.content, t.difficulty, t.minutes]
       );
-      for (const m of modules) await c.query('INSERT INTO tutorial_modules VALUES ($1, $2)', [r.rows[0].id, moduleIds[m]]);
+      for (const m of t.modules) await c.query('INSERT INTO tutorial_modules VALUES ($1, $2)', [r.rows[0].id, moduleIds[m]]);
     }
 
     for (const [version, title, body, date] of CHANGELOG) {

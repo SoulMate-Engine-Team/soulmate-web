@@ -1,10 +1,10 @@
 # Soul-Mate Engine Portal
 
-The community website for **Soul-Mate**, a code-first, modular game engine for .NET.
+The community website for **Soul-Mate**, a code-first, modular game engine for .NET (SE 3355 Web Programming final project).
 Players download the official demos, developers share their own games and write tutorials, and the core team moderates
 content and publishes the engine changelog, which can sync itself from GitHub.
 
-**Engine Developer Team:** Volkan Zeki, Deniz Kılıçoğlu, Berk Sönmezateş, Arda Orçun Gönüldinç, Alara Başak Kılıçarslan
+**Team:** Volkan Zeki, Deniz Kılıçoğlu, Berk Sönmezateş, Arda Orçun Gönüldinç, Alara Başak Kılıçarslan
 
 | | |
 |---|---|
@@ -101,11 +101,11 @@ npm run dev                     # http://localhost:5173
 | Account | Login | Password |
 |---|---|---|
 | Core team (admins) | `volkanzeki`, `denizkilicoglu`, `berksonmezates`, `ardagonuldinc`, `alarakilicarslan` | `SEED_ADMIN_PASSWORD` from `.env` (default `ChangeMe123!`) |
-| Sample developer | `demo_dev` | `DemoDev123!` |
 
-`npm run db:seed` also creates sample community accounts, games, reviews, comments and 30 days of download history so
-the charts have data during the demo. For the real launch use `npm run db:seed -- --minimal`
-(modules, core team, official demos, tutorials and changelog only).
+The seed creates the engine modules, the core team, the six official demos (Minecraft and Flappy Bird by Volkan,
+Rocket Game by Arda, Ordinary Life by Alara, Snake by Deniz, Clicker Game by Berk), the starter tutorials and the
+changelog. Downloads, reviews, comments and community games start empty and fill up as people use the site.
+To try the developer role, register a new account.
 
 ### Scripts (server)
 | | |
@@ -143,6 +143,8 @@ In the engine repository: *Settings → Webhooks → Add webhook*
 - Content type `application/json`, Secret = `GITHUB_WEBHOOK_SECRET`
 - Events: *Releases* and *Pushes*
 
+> Render's free tier sleeps after 15 minutes idle; the first request then takes ~30 s. Open the site a minute before presenting.
+
 ---
 
 ## Folder structure
@@ -176,10 +178,12 @@ soulmate-web/
 ## Before you present: replace the placeholders
 
 The seed data was written from the SOW and the demo names. Check and replace:
-- **Demo descriptions, module lists and links** in `server/db/seed.js` (`OFFICIAL_DEMOS`, `REPO`, `RELEASES`).
-  Download links currently point to `github.com/1unaelumen/soulmate-engine/releases/latest`. Upload real builds as
-  release assets and paste the direct asset links (or edit each game on the site after deploying).
+- **Demo descriptions, module lists and links** in `server/db/seed.js` (Snake and Clicker are checked against their code; the other four are guesses) (`OFFICIAL_DEMOS`, `REPO`, `RELEASES`).
+  Download links currently point to `github.com/SoulMate-Engine-Team/soulmate-engine-main/releases/latest`. Upload real
+  builds as release assets and paste the direct asset links (or edit each game on the site after deploying).
 - **Screenshots**: edit each official demo on the site and upload a real screenshot or add a gameplay video link.
 - **Engine module names** (`MODULES` in the seed) should match your real C# project names.
-- **Tutorial code samples** use an illustrative API (`EngineCore`, `RegisterModule`, ...). Replace with your real API.
+- **Tutorials** are Markdown files in `server/db/tutorials/` (one file per tutorial, with a short header for title,
+  difficulty, author and modules). Edit them there and run `npm run db:reset`. They were written from the Clicker tutorial
+  and the public Snake demo, so they only use API seen in that code.
 - **Emails/passwords** of the seeded core-team accounts.

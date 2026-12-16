@@ -34,7 +34,7 @@ const BASE_SELECT = `
 const SORTS = {
   newest: 't.created_at DESC',
   popular: 't.view_count DESC',
-  difficulty: `${DIFFICULTY_ORDER}, t.title`,
+  difficulty: `${DIFFICULTY_ORDER}, t.id`, // within a level: the order the tutorials were added (reading order)
   title: 'lower(t.title)'
 };
 
