@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { assetUrl } from '../../services/api';
 
 // Games without a screenshot get a generated cover: a skyline of PCB pads in the games channel and ink,
@@ -42,12 +42,18 @@ function PixelArt({ seed }) {
   );
 }
 
+// Official demos can have a card image without any setup: put it in client/public/covers/ and name it
+// after the game, lower case with dashes (Clicker Game -> clicker-game.png).
+const slug = (title) => title.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
 export default function GameCover({ game, className = '' }) {
-  const url = assetUrl(game.coverUrl);
+  const [missing, setMissing] = useState(false);
+  const fileUrl = game.isOfficial && !missing ? `/covers/${slug(game.title)}.png` : null;
+  const url = assetUrl(game.coverUrl) || fileUrl;
   return (
     <div className={`relative aspect-[16/9] overflow-hidden bg-sunken ${className}`} data-channel="games">
       {url ? (
-        <img src={url} alt={`${game.title} screenshot`} className="h-full w-full object-cover" loading="lazy" />
+        <img src={url} alt={`${game.title} screenshot`} className="h-full w-full object-cover" loading="lazy" onError={() => setMissing(true)} />
       ) : (
         <PixelArt seed={hash(game.title)} />
       )}

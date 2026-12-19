@@ -46,8 +46,8 @@ const RELEASES = `${REPO}/releases/latest`;
 
 // [title, tagline, description, modules, author username, status, source repo (optional, defaults to the engine repo)]
 const OFFICIAL_DEMOS = [
-  ['Minecraft', 'A voxel sandbox: break and place blocks in a 3D world.',
-    '## About\nThe largest Soul-Mate demo. A chunked voxel world rendered in 3D with a first-person camera, block breaking and placing.\n\n## What it shows\n- 3D rendering with lighting\n- Mouse-look with a locked cursor\n- Physics and collision against voxels\n- Loading block textures through the resource manager and texture atlas',
+  ['Nimecraft', 'A voxel sandbox: break and place blocks in a 3D world.',
+    '## About\nThe largest Soul-Mate demo. A chunked voxel world rendered in 3D with a first-person camera, block breaking and placing.\n\n## What it shows\n- 3D rendering with lighting\n- Mouse-look with a locked cursor\n- Physics and collision against voxels\n- Loading block textures through the resource manager and texture atlas\n- Procedural world generation',
     ['EngineCore', 'ModuleManager', 'WindowManager', 'InputModule', 'RendererModule', 'Lighting', 'TextureAtlas', 'ECS', 'PhysicsModule', 'ResourceManager', 'AssetImporter', 'MathLibrary'],
     'volkanzeki', 'featured'],
   ['Ordinary Life', 'A slice-of-life game about an ordinary day.',
