@@ -13,8 +13,5 @@
     "rewrites": [
       { "source": "/api/(.*)", "destination": { "service": "api" } },
       { "source": "/(.*)", "destination": { "service": "web" } }
-    ],
-    "schedules": {
-      "changelog-sync": { "schedule": "*/30 * * * *", "path": "/api/changelog/cron", "requestMethod": "GET" }
-    }
+    ]
   }
