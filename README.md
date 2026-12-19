@@ -132,7 +132,3 @@ soulmate-web/
 ├── docs/                      ARCHITECTURE.md, API.md
 └── docker-compose.yml         local Postgres
 ```
-- **Tutorials** are Markdown files in `server/db/tutorials/` (one file per tutorial, with a short header for title,
-  difficulty, author and modules). Edit them there and run `npm run db:reset`. They were written from the Clicker tutorial
-  and the public Snake demo, so they only use API seen in that code.
-- **Emails/passwords** of the seeded core-team accounts.
