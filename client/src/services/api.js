@@ -1,5 +1,5 @@
 // Thin fetch wrapper used by every service file. Attaches the JWT and turns error responses into exceptions.
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:5000').replace(/\/$/, '');
+export const API_URL = (import.meta.env.VITE_API_URL ?? (import.meta.env.DEV ? 'http://localhost:5000' : '')).replace(/\/$/, '');
 
 const TOKEN_KEY = 'soulmate.token';
 
