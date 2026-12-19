@@ -1,8 +1,8 @@
 ---
 title: Make your first game: a Clicker
-summary: Build a complete clicker game step by step, with sprite-sheet buttons, mouse input, sound, upgrades and an auto clicker.
+summary: Build a complete clicker game step by step, with sprite-sheet buttons, mouse input, sound, upgrades, an auto clicker with an animated hand, and particles.
 difficulty: beginner
-minutes: 90
+minutes: 120
 author: berksonmezates
 modules: EngineCore, ModuleManager, WindowManager, RendererModule, InputModule, AudioModule
 ---
@@ -15,6 +15,9 @@ After every step the game builds and runs, so you can always see what your last 
 - An **upgrade** button: spend points to earn more points per click.
 - An **auto clicker** button: buys a robot that clicks for you. 5 levels, each one faster.
 - A background image.
+- A **moving hand** that clicks the button for you once you own the auto clicker.
+- A burst of **particles** every time you earn points.
+- Click sounds with a deep, slightly **random pitch**, so they never sound exactly the same.
 
 **What you will learn**
 
@@ -24,6 +27,8 @@ After every step the game builds and runs, so you can always see what your last 
 - Reading **mouse input**
 - Playing **sound effects**
 - Timers and delta time
+- Simple animation (moving a sprite over time) and particles
+- Randomness
 
 > **Heads up:** the engine has no text renderer yet. Whenever the game needs to show numbers
 > (points, prices), we put them in the **window title**. When a text module exists, only the
@@ -189,6 +194,9 @@ Put these files in `clicker/resources/`. **The names must match exactly** (inclu
 | `button_auto.png` | The auto clicker button | **4 frames** side by side: normal, pressed, can't afford, maxed |
 | `pip.png` | A small square for level indicators | **2 frames** side by side: off, on |
 | `background.png` | Background (optional) | any size |
+| `hand.png` | The auto clicker's hand (optional) | **1 frame**. It rests to the right of the big button, so draw it **pointing left** |
+
+> **No art yet?** The tutorial **Make the art and sound for the Clicker** generates a complete working set with one script.
 
 **What is a sprite sheet?** One image that contains several frames next to each other, all the same width:
 
@@ -564,11 +572,11 @@ Fields and computed properties:
 private Button upgradeButton = null!;
 private int upgradeLevel;
 
-private long ClickPower => 1 + upgradeLevel * PointsPerUpgrade;
+private long ClickPower => 1 + upgradeLevel * (upgradeLevel + 1) / 2 * PointsPerUpgrade;
 private long UpgradeCost => (long)Math.Round(BaseUpgradeCost * Math.Pow(UpgradeCostGrowth, upgradeLevel));
 ```
 
-Those two properties are the game's rules in one place: power starts at 1 and grows by 1 per level.
+Those two properties are the game's rules in one place. Power starts at 1, and every level adds *one more than the previous level*: +1, then +2, then +3... so the power goes 1, 2, 4, 7, 11, ...
 The cost starts at 10 and is multiplied by 1.5 each level (10, 15, 22, 34, 51...).
 To balance your game, you only change numbers at the top.
 
@@ -628,28 +636,27 @@ The auto clicker has these rules:
 
 | Purchase | Cost | Clicks every |
 |---|---|---|
-| 1 | 500 | 5 s |
-| 2 | 1000 | 4 s |
-| 3 | 2000 | 3 s |
-| 4 | 4000 | 2 s |
-| 5 | 8000 | 1 s (max) |
+| 1 | 100 | 3 s |
+| 2 | 200 | 2 s |
+| 3 | 400 | 1 s |
+| 4 | 800 | 0.5 s |
+| 5 | 1600 | 0.2 s (max) |
 
-Each purchase **doubles** the cost and makes the interval **1 second shorter**.
+Each purchase **doubles** the cost and makes the robot faster. The intervals live in a list, so you can choose any numbers you like.
 
 ### Delta time
 
 `Update()` runs once per frame, and frames don't take the same time on every computer. To make
-"every 5 seconds" mean 5 real seconds, we measure how long the last frame took (**delta time**, `dt`) with a stopwatch.
+"every 3 seconds" mean 3 real seconds, we measure how long the last frame took (**delta time**, `dt`) with a stopwatch.
 
 Add `using System.Diagnostics;` at the top.
 
 Constants:
 
 ```csharp
-private const long AutoBaseCost = 500;
+private const long AutoBaseCost = 100;
 private const int AutoMaxLevel = 5;
-private const float AutoStartInterval = 5F;
-private const float AutoIntervalStep = 1F;
+private static readonly float[] AutoIntervals = [3F, 2F, 1F, 0.5F, 0.2F];   // seconds, one per level
 ```
 
 Fields and properties:
@@ -662,12 +669,12 @@ private float autoTimer;               // seconds since the last auto click
 private float autoFlash;               // keeps the big button "pressed" for a moment when auto fires
 
 private bool AutoMaxed => autoLevel >= AutoMaxLevel;
-private long AutoCost => AutoBaseCost << autoLevel;     // 500, 1000, 2000, 4000, 8000
-private float AutoInterval => AutoStartInterval - (autoLevel - 1) * AutoIntervalStep;   // 5, 4, 3, 2, 1
+private long AutoCost => AutoBaseCost << autoLevel;     // 100, 200, 400, 800, 1600
+private float AutoInterval => AutoIntervals[Math.Clamp(autoLevel - 1, 0, AutoIntervals.Length - 1)];
 ```
 
 `AutoBaseCost << autoLevel` is "multiply by 2, `autoLevel` times", a quick way to double the price each purchase.
-`AutoInterval` is only meaningful when `autoLevel > 0`.
+`AutoInterval` looks up the time for the current level in the list (level 1 is index 0). It is only meaningful when `autoLevel > 0`.
 
 In `Start()`:
 
@@ -714,7 +721,7 @@ if (autoLevel > 0)
         autoTimer %= AutoInterval;     // keep leftover time; also prevents double fires after a lag spike
         Gain();
         PlayClick(0.8F);               // lower pitch for the robot
-        autoFlash = 0.08F;
+        autoFlash = MathF.Min(0.08F, AutoInterval * 0.4F);   // the blink must never be longer than the interval
     }
 }
 ```
@@ -735,10 +742,10 @@ And a more helpful title:
 private void UpdateTitle(IWindow wnd)
 {
     string auto = AutoMaxed
-        ? $"Auto: MAX (every {AutoInterval:0}s)"
+        ? $"Auto: MAX (every {AutoInterval:0.#}s)"
         : autoLevel == 0
-            ? $"Auto: {AutoCost} pts (every {AutoStartInterval:0}s)"
-            : $"Auto: lvl {autoLevel} (every {AutoInterval:0}s), next {AutoCost} pts";
+            ? $"Auto: {AutoCost} pts (every {AutoIntervals[0]:0.#}s)"
+            : $"Auto: lvl {autoLevel} (every {AutoInterval:0.#}s), next {AutoCost} pts";
 
     string title = $"Points: {points} | +{ClickPower}/click | Upgrade: {UpgradeCost} pts | {auto}";
 
@@ -750,7 +757,7 @@ private void UpdateTitle(IWindow wnd)
 }
 ```
 
-> **Testing tip:** waiting to earn 8000 points is slow. While developing, temporarily set `private long points = 100000;`
+> **Testing tip:** waiting to earn 1600 points is slow. While developing, temporarily set `private long points = 100000;`
 > to test the whole auto clicker quickly. Don't forget to remove it.
 
 
@@ -835,6 +842,397 @@ Why this can never get in the way:
 > To fix a wrong draw order, change the order of the `Drawables.Add(...)` calls.
 
 
+## The moving hand
+
+Once the auto clicker is bought, a hand will move in, tap the big button, move out, and tap again. The tap happens
+at exactly the moment the auto click gives you points, so what you see matches what happens.
+
+Add `hand.png` to `clicker/resources/` (one frame, a hand **pointing left**, towards the button). It is optional:
+if the file is missing the game still works without the hand.
+
+### Constants and fields
+
+```csharp
+private const float HandWidth = 64F;
+private const float HandDistance = 145F;    // how far from the button the hand waits
+private const float HandAngleDeg = 0F;      // 0 = right of the button, 90 = below, -90 = above, -45 = upper right
+
+private Sprite? handSprite;                 // the "?" means it can be null, because hand.png is optional
+private Vector2 handRestPos;                // where the hand waits
+private Vector2 handHitPos;                 // where the hand touches the button
+private bool handHasClicked;
+```
+
+> Screen coordinates start at the top-left and **y grows downwards**. That is why 90 degrees points *down*.
+
+### Create the hand in `Start()`
+
+Put this **after** the background block and **after** `clickButton` has been created:
+
+```csharp
+var handPath = Path.Combine(basePath, "hand.png");
+if (File.Exists(handPath))
+{
+    var handTex = Texture2D.FromFile(handPath);
+    handSprite = new Sprite(handTex)
+    {
+        Size = FitWidth(handTex, 1, HandWidth * s),          // 1 frame = no sprite sheet
+        Position = clickButton.Sprite.Position
+    };
+    handSprite.SetFrame(0, 0, handTex.Width, handTex.Height);
+
+    // A direction (length 1) from the angle. cos gives the x part, sin the y part.
+    float rad = HandAngleDeg * MathF.PI / 180F;
+    var dir = new Vector2(MathF.Cos(rad), MathF.Sin(rad));
+
+    float buttonRadius = clickButton.Sprite.Size.X * 0.5F;
+    float handHalfExtent = handSprite.Size.X * 0.5F;
+
+    // The hand touches the OUTER EDGE of the button, instead of burying its center inside the circle.
+    handHitPos = clickButton.Sprite.Position + dir * (buttonRadius + handHalfExtent * 0.65F);
+    handRestPos = handHitPos + dir * (HandDistance * s);
+    handSprite.Position = handRestPos;
+
+    RendererModule.Drawables.Add(handSprite);
+}
+else
+{
+    Logger.Warning("resources/hand.png not found, running without hand animation");
+}
+```
+
+**Draw order again:** move the three `RendererModule.Drawables.Add(...)` lines of the *buttons* so they come
+**after** this block. Then the hand is drawn *behind* the button and looks like it taps the edge. If you leave them
+where they are, the hand is drawn on top of the button, which also works.
+
+### The animation
+
+The hand has no timer of its own. It just looks at the auto clicker's timer, so the two can never go out of sync.
+`progress` is a number from 0 to 1: how far we are through the current interval.
+
+```text
+First approach (just bought):   rest ───────────────► hit            (the whole interval)
+
+Every cycle after the first:    hit ──► rest ──► hit
+                                0.0     0.5      1.0   <- progress
+                                                  ^ the click happens here, when progress wraps back to 0
+```
+
+Add the two methods:
+
+```csharp
+private void UpdateHand()
+{
+    if (handSprite is null)
+        return;                                  // no hand.png, nothing to animate
+
+    if (autoLevel <= 0)
+    {
+        SetHandPosition(handRestPos);            // auto clicker not bought yet: wait outside
+        return;
+    }
+
+    float progress = Math.Clamp(autoTimer / AutoInterval, 0F, 1F);
+
+    if (!handHasClicked)
+    {
+        // Very first approach after buying: rest -> hit, taking the whole interval.
+        SetHandPosition(Vector2.Lerp(handRestPos, handHitPos, progress));
+        return;
+    }
+
+    if (progress < 0.5F)
+    {
+        float backT = progress / 0.5F;                                   // 0..1 during the first half
+        SetHandPosition(Vector2.Lerp(handHitPos, handRestPos, backT));   // hit -> rest
+    }
+    else
+    {
+        float forwardT = (progress - 0.5F) / 0.5F;                       // 0..1 during the second half
+        SetHandPosition(Vector2.Lerp(handRestPos, handHitPos, forwardT)); // rest -> hit
+    }
+}
+
+private void SetHandPosition(Vector2 pos)
+{
+    // Round to whole pixels so the sprite doesn't shimmer.
+    handSprite!.Position = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
+}
+```
+
+`Vector2.Lerp(a, b, t)` ("linear interpolation") returns the point that is `t` of the way from `a` to `b`:
+`t = 0` gives `a`, `t = 1` gives `b`, `t = 0.5` the middle. It is the most useful function for animation.
+
+### Connect it to the game
+
+In `Update()`, where the auto clicker fires, remember that the hand has now clicked:
+
+```csharp
+if (autoTimer >= AutoInterval)
+{
+    autoTimer %= AutoInterval;
+    handHasClicked = true;                 // NEW
+    Gain();
+    ...
+}
+```
+
+In the purchase branch, make the hand come in from the rest position again after every purchase (the interval changed):
+
+```csharp
+else if (overAuto && !AutoMaxed && points >= AutoCost)
+{
+    points -= AutoCost;
+    autoLevel++;
+    autoTimer = 0F;
+    handHasClicked = false;                // NEW: approach from rest again
+    PlayClick(1.5F);
+}
+```
+
+And call the animation once per frame in `Update()`, before the frame updates:
+
+```csharp
+UpdateHand();
+```
+
+Buy the auto clicker. The hand slides in and taps the button each time you get a point. At level 5 (every 0.2 s) it taps five times per second.
+
+
+## Particles
+
+A small burst of icons flying out of the button makes every click feel great. A **particle** is just a sprite that
+moves, falls, shrinks, and is deleted after a short life.
+
+### Constants
+
+```csharp
+private const int MaxParticlesPerSpawn = 120;   // safety cap for a big ClickPower or a fast auto clicker
+private const float ParticleMinWidth = 34F;     // size range
+private const float ParticleMaxWidth = 54F;
+private const float ParticleMinSpeed = 240F;    // start speed range (pixels per second)
+private const float ParticleMaxSpeed = 460F;
+private const float ParticleGravity = 300F;     // pull downwards (smaller = wider arc)
+private const float ParticleMinLife = 0.55F;    // how long it lives, in seconds
+private const float ParticleMaxLife = 0.95F;
+```
+
+### Fields
+
+The particles use the scale `s` outside of `Start()`, so store it in a field. Change the lines in `Start()`:
+
+```csharp
+private float scale = 1F;          // new field
+
+// in Start():
+scale = fb.X / DesignWidth;
+float s = scale;
+```
+
+```csharp
+private readonly List<Particle> particles = [];
+private readonly Random rng = new();
+```
+
+### A small class for one particle
+
+```csharp
+private sealed class Particle(Sprite sprite, Vector2 velocity, Vector2 baseSize, float life)
+{
+    public readonly Sprite Sprite = sprite;
+    public readonly Vector2 BaseSize = baseSize;    // the size it started with
+    public readonly float Life = life;              // total lifetime (seconds)
+    public Vector2 Velocity = velocity;             // pixels per second
+    public float Age;                               // seconds lived so far
+}
+```
+
+### Spawning
+
+One particle per point gained (up to the cap). We reuse the big button's picture, frame 0.
+
+```csharp
+private static float Lerp(float a, float b, float t) => a + (b - a) * t;
+
+private void SpawnParticles(Vector2 origin, long count)
+{
+    if (count <= 0)
+    {
+        return;
+    }
+
+    int spawnCount = (int)Math.Min(count, MaxParticlesPerSpawn);
+    var tex = clickButton.Sprite.Texture;
+
+    for (int i = 0; i < spawnCount; i++)
+    {
+        // A random direction, speed, size and lifetime for every particle.
+        float angle = (float)(rng.NextDouble() * MathF.Tau);
+        float speed = Lerp(ParticleMinSpeed, ParticleMaxSpeed, (float)rng.NextDouble()) * scale;
+        float width = Lerp(ParticleMinWidth, ParticleMaxWidth, (float)rng.NextDouble()) * scale;
+        float life = Lerp(ParticleMinLife, ParticleMaxLife, (float)rng.NextDouble());
+
+        Vector2 baseSize = FitWidth(tex, BigFrames, width);
+        var sprite = new Sprite(tex)
+        {
+            Position = origin,
+            Size = baseSize
+        };
+        SetSheetFrame(sprite, BigFrames, 0);        // frame 0 = the normal, unpressed button
+
+        particles.Add(new Particle(
+            sprite,
+            velocity: new Vector2(MathF.Cos(angle) * speed, MathF.Sin(angle) * speed - 60F * scale),   // a little upwards
+            baseSize: baseSize,
+            life: life
+        ));
+
+        // Added last, so particles are drawn on top of the buttons.
+        RendererModule.Drawables.Add(sprite);
+    }
+}
+```
+
+`rng.NextDouble()` gives a random number from 0 to 1, and `Lerp(min, max, t)` turns it into a random number between
+`min` and `max`. `MathF.Tau` is a full circle (2π), so a random angle points anywhere.
+
+### Moving and deleting
+
+```csharp
+private void UpdateParticles(float dt)
+{
+    // Loop BACKWARDS, so removing an item doesn't skip the next one.
+    for (int i = particles.Count - 1; i >= 0; i--)
+    {
+        var p = particles[i];
+        p.Age += dt;
+
+        if (p.Age >= p.Life)
+        {
+            RendererModule.Drawables.Remove(p.Sprite);    // stop drawing it ...
+            particles.RemoveAt(i);                        // ... and forget it
+            continue;
+        }
+
+        // Gravity speeds it up downwards, then velocity moves it. Everything is multiplied by dt,
+        // so it behaves the same on a slow or a fast computer.
+        p.Velocity = new Vector2(p.Velocity.X, p.Velocity.Y + ParticleGravity * scale * dt);
+        p.Sprite.Position = new Vector2(
+            p.Sprite.Position.X + p.Velocity.X * dt,
+            p.Sprite.Position.Y + p.Velocity.Y * dt
+        );
+
+        // Shrink smoothly from full size down to 0 over its lifetime.
+        float t = 1F - (p.Age / p.Life);
+        p.Sprite.Size = new Vector2(p.BaseSize.X * t, p.BaseSize.Y * t);
+    }
+}
+```
+
+> Sprites in this engine share one mesh and one shader, so creating a few dozen of them per click is cheap.
+
+### Connect it
+
+`Gain()` should now tell us how many points it gave, so the burst has one particle per point:
+
+```csharp
+private long Gain()
+{
+    long gained = ClickPower;
+    points += gained;
+    return gained;
+}
+```
+
+In the click branch of `Update()`, spawn the burst **at the mouse**:
+
+```csharp
+if (overClick)
+{
+    long gained = Gain();
+    PlayClick(1F);
+    SpawnParticles(new Vector2(mx, my), gained);
+}
+```
+
+In the auto clicker branch, spawn it **at the center of the big button**:
+
+```csharp
+long gained = Gain();
+PlayClick(0.8F);
+autoFlash = MathF.Min(0.08F, AutoInterval * 0.4F);
+SpawnParticles(clickButton.Sprite.Position, gained);
+```
+
+Move the particles every frame (next to `UpdateHand();`):
+
+```csharp
+UpdateParticles(dt);
+```
+
+Finally clean up in `Terminate()`:
+
+```csharp
+public override void Terminate()
+{
+    foreach (var p in particles)
+    {
+        RendererModule.Drawables.Remove(p.Sprite);
+    }
+    particles.Clear();
+
+    clickBuffer.Dispose();
+    engine.Dispose();
+}
+```
+
+Click the button. The higher your `ClickPower`, the bigger the burst.
+
+
+## Sound variety
+
+If every click plays the exact same sound, it gets boring fast. We will make the sound **deeper** and add a
+**little randomness** to the pitch of every click.
+
+Remember from the click sound section: `Pitch = 1` is the original sound, smaller numbers sound lower and slower.
+
+### Constants
+
+```csharp
+private const float PitchModifier = 0.30F;          // scales ALL pitches: lower = deeper sound
+private const float ClickPitchJitter = 0.35F;       // random +/- change around the base pitch
+private const float UpgradePitchJitter = 0.08F;     // purchases vary less, so they sound "clean"
+```
+
+### The new `PlayClick`
+
+Replace the old one:
+
+```csharp
+private void PlayClick(float basePitch, float jitter = ClickPitchJitter)
+{
+    float shiftedBase = basePitch * PitchModifier;                        // make it deeper
+    float offset = (float)(rng.NextDouble() * 2.0 - 1.0) * jitter;        // random number from -jitter to +jitter
+    float pitch = Math.Max(0.1F, shiftedBase + offset);                   // never go below 0.1
+    engine.PlayOneShot(clickBuffer, new AudioOneShotSettings { Pitch = pitch });
+}
+```
+
+`rng.NextDouble() * 2.0 - 1.0` turns a number from 0..1 into a number from -1..1; multiply by `jitter` and you get a random offset.
+The callers don't change: `PlayClick(1F)` for the click, `PlayClick(1.5F)` for purchases, `PlayClick(0.8F)` for the robot. The base pitch decides *which kind of event* it is, the modifier decides *how deep everything is*.
+
+To use the smaller jitter for purchases, pass it in:
+
+```csharp
+PlayClick(1.5F, UpgradePitchJitter);      // upgrade and auto clicker purchases
+```
+
+> **A note on the minimum.** With the numbers above, a normal click is `0.30 ± 0.35`, which can go below 0.1.
+> Everything below 0.1 is *clamped* to exactly 0.1, so roughly one click in five (and about one auto click in three) plays at the
+> same lowest pitch. If you want more variety, lower `ClickPitchJitter` or raise `PitchModifier`.
+> Tuning sound by ear is normal; change the numbers and listen.
+
+
 ## Troubleshooting
 
 | Problem | Cause and fix |
@@ -850,6 +1248,11 @@ Why this can never get in the way:
 | Background hides the buttons | It was added to `Drawables` after the buttons. Add it first. |
 | `git submodule add` says *Repository not found* | GitHub says that for private repos you can't access. Check you are logged in with the right account (Windows Credential Manager), and that you were added to the team. |
 | `A git directory ... is found locally` | Re-run `git submodule add` with `--force`. |
+| The hand never appears | `hand.png` is missing or misnamed (check the console for the *hand.png not found* warning), or the auto clicker isn't bought yet. The hand waits outside the button at first. |
+| The hand is in the wrong place or on the wrong side | Change `HandAngleDeg`. 0 = right, 90 = below, -90 = above, -45 = upper right. Draw the hand so it points towards the button. |
+| The hand is hidden behind the button | It was added to `Drawables` before the button, so it is drawn behind it. Add the hand **after** the button to draw it on top. |
+| The game gets slow with lots of points | Too many particles. Lower `MaxParticlesPerSpawn`. |
+| Clicks sound too low or all the same | Raise `PitchModifier`, or lower `ClickPitchJitter` (see the note in the sound variety section). |
 | `InvalidOperationException: Cannot modify modules while the ModuleManager is initialized` | You called `AddModule`/`RemoveModule` after `EngineCore.Run` started. Do it before. |
 
 
@@ -857,13 +1260,16 @@ Why this can never get in the way:
 
 Try these on your own to practice. Each one only needs the things you learned above.
 
-1. **Balance it.** Change the costs and growth numbers so the full game takes about 10 minutes.
+1. **Balance it.** Change the costs and growth numbers so the full game takes about 10 minutes. The tutorial **Balance an idle game** shows how to test it in seconds.
 2. **Keyboard clicker.** Make the `Space` key act like clicking the big button. Use `InputModule.Instance.WasPressedThisFrame(Key.Space)`.
 3. **Bigger numbers.** Add a fourth button, "Mega upgrade", that costs a lot and gives +10 per click.
 4. **Press and release.** Only trigger a button when the mouse is *released* on the same button it was pressed on. Use `WasMouseButtonReleasedThisFrame`.
-5. **Sound variety.** Add a second sound for purchases instead of changing the pitch of the click.
+5. **A second sound.** Add a different `.wav` for purchases instead of reusing the click with a higher pitch.
 6. **Your own module.** Move the points/upgrade rules into a class implementing `IEngineModule` (see `ExampleModule`), register it with `ModuleManager.AddModule`, and keep `Clicker` only for input and drawing.
 7. **Save progress.** Write the points and levels to a file in `Terminate()` and read them in `Start()`.
+8. **Move the hand.** Change `HandAngleDeg` to `-45` so the hand comes from the upper right, then make it approach from a different side at every level.
+9. **Different particles.** Load a `star.png` and use it for the particles instead of the button picture.
+10. **Bigger bursts for big gains.** Make the particles bigger or faster when `gained` is large.
 
 
 ## Appendix: the complete code
@@ -901,12 +1307,25 @@ public sealed class Clicker : GameLogic
     private const double UpgradeCostGrowth = 1.5;
     private const int PointsPerUpgrade = 1;
 
-    // Auto clicker: first purchase 500, every next purchase costs double (500, 1000, 2000, 4000, 8000).
-    // Level 1 clicks every 5s, every level is 1s faster, level 5 clicks every 1s and is the max.
-    private const long AutoBaseCost = 500;
+    // Auto clicker: after first purchase every next purchase costs double (ex: 500, 1000, 2000, 4000, 8000).
+    private const long AutoBaseCost = 100;
     private const int AutoMaxLevel = 5;
-    private const float AutoStartInterval = 5F;
-    private const float AutoIntervalStep = 1F;
+    private static readonly float[] AutoIntervals = [3F, 2F, 1F, 0.5F, 0.2F];
+
+    // Particles (in design pixels, scaled by s at runtime)
+    private const int MaxParticlesPerSpawn = 120; // safety cap for high ClickPower / fast auto-clicker
+    private const float ParticleMinWidth = 34F;       // was 22F
+    private const float ParticleMaxWidth = 54F;       // was 36F
+    private const float ParticleMinSpeed = 240F;      // was 140F
+    private const float ParticleMaxSpeed = 460F;      // was 280F
+    private const float ParticleGravity = 300F;       // was 420F (lighter pull = wider arc)
+    private const float ParticleMinLife = 0.55F;      // was 0.35F
+    private const float ParticleMaxLife = 0.95F;      // was 0.65F
+
+
+    private const float PitchModifier = 0.30F;  //Generally changed sound of pitch
+    private const float ClickPitchJitter = 0.35F;       // +/-% pitch change for clicking sound around the base pitch
+    private const float UpgradePitchJitter = 0.08F;
 
     // ---------------- Layout (designed for 800x600, scaled to the framebuffer) ----------------
     private const float DesignWidth = 800F;
@@ -919,6 +1338,16 @@ public sealed class Clicker : GameLogic
     private const int WideFrames = 4;  // normal, pressed, can't afford, maxed
     private const int PipFrames = 2;   // off, on
 
+
+    private const float HandWidth = 64F;
+    private const float HandDistance = 145F; // how far out from the button center the hand rests
+    private const float HandAngleDeg = 0; // upper-right approach angle
+
+    private Sprite? handSprite;
+    private Vector2 handRestPos;
+    private Vector2 handHitPos;
+    private bool handHasClicked;
+
     // ---------------- Resources ----------------
     private AudioEngine engine = null!;
     private AudioBuffer clickBuffer = null!;
@@ -927,9 +1356,12 @@ public sealed class Clicker : GameLogic
     private Button upgradeButton = null!;
     private Button autoButton = null!;
     private readonly Sprite[] pips = new Sprite[AutoMaxLevel];
+    private readonly List<Particle> particles = [];
+    private readonly Random rng = new();
 
     // ---------------- State ----------------
     private readonly Stopwatch frameTimer = new();
+    private float scale = 1F;
     private long points;
     private int upgradeLevel;
     private int autoLevel;
@@ -937,11 +1369,11 @@ public sealed class Clicker : GameLogic
     private float autoFlash; // keeps the big button "pressed" for a moment when the auto clicker fires
     private string lastTitle = "";
 
-    private long ClickPower => 1 + upgradeLevel * PointsPerUpgrade;
+    private long ClickPower => 1 + upgradeLevel * (upgradeLevel + 1) / 2 * PointsPerUpgrade;
     private long UpgradeCost => (long)Math.Round(BaseUpgradeCost * Math.Pow(UpgradeCostGrowth, upgradeLevel));
     private bool AutoMaxed => autoLevel >= AutoMaxLevel;
     private long AutoCost => AutoBaseCost << autoLevel;
-    private float AutoInterval => AutoStartInterval - (autoLevel - 1) * AutoIntervalStep; // only valid when autoLevel > 0
+    private float AutoInterval => AutoIntervals[Math.Clamp(autoLevel - 1, 0, AutoIntervals.Length - 1)]; // only valid when autoLevel > 0
 
     public override void Start()
     {
@@ -966,7 +1398,8 @@ public sealed class Clicker : GameLogic
         // Sprites are positioned in framebuffer pixels (that's what Sprite.Draw projects with),
         // so on HiDPI screens everything is scaled up to keep the same look.
         var fb = wnd.FramebufferSize;
-        float s = fb.X / DesignWidth;
+        scale = fb.X / DesignWidth;
+        float s = scale;
         float cx = fb.X / 2F;
 
         using (var log = new ScopedLog("load sprites"))
@@ -1015,6 +1448,36 @@ public sealed class Clicker : GameLogic
             Logger.Warning("resources/background.png not found, running without background");
         }
 
+        // Auto clicker hand.
+        var handPath = Path.Combine(basePath, "hand.png");
+        if (File.Exists(handPath))
+        {
+            var handTex = Texture2D.FromFile(handPath);
+            handSprite = new Sprite(handTex)
+            {
+                Size = FitWidth(handTex, 1, HandWidth * s),
+                Position = clickButton.Sprite.Position
+            };
+            handSprite.SetFrame(0, 0, handTex.Width, handTex.Height);
+
+            float rad = HandAngleDeg * MathF.PI / 180F;
+            var dir = new Vector2(MathF.Cos(rad), MathF.Sin(rad));
+
+            float buttonRadius = clickButton.Sprite.Size.X * 0.5F;
+            float handHalfExtent = handSprite.Size.X * 0.5F;
+
+            // Touch the outer edge instead of burying the sprite center inside the circle.
+            handHitPos = clickButton.Sprite.Position + dir * (buttonRadius + handHalfExtent * 0.65F);
+            handRestPos = handHitPos + dir * (HandDistance * s);
+            handSprite.Position = handRestPos;
+
+            RendererModule.Drawables.Add(handSprite);
+        }
+        else
+        {
+            Logger.Warning("resources/hand.png not found, running without hand animation");
+        }
+
         RendererModule.Drawables.Add(clickButton.Sprite);
         RendererModule.Drawables.Add(upgradeButton.Sprite);
         RendererModule.Drawables.Add(autoButton.Sprite);
@@ -1028,6 +1491,12 @@ public sealed class Clicker : GameLogic
 
     public override void Terminate()
     {
+        foreach (var p in particles)
+        {
+            RendererModule.Drawables.Remove(p.Sprite);
+        }
+        particles.Clear();
+
         clickBuffer.Dispose();
         engine.Dispose();
     }
@@ -1047,7 +1516,6 @@ public sealed class Clicker : GameLogic
         float mx = mouse.X * wnd.FramebufferSize.X / wnd.Size.X;
         float my = mouse.Y * wnd.FramebufferSize.Y / wnd.Size.Y;
 
-
         bool held = input.IsMouseButtonPressed(MouseButton.Left);
         bool pressedNow = input.WasMouseButtonPressedThisFrame(MouseButton.Left);
 
@@ -1060,8 +1528,9 @@ public sealed class Clicker : GameLogic
         {
             if (overClick)
             {
-                Gain();
+                long gained = Gain();
                 PlayClick(1F);
+                SpawnParticles(new Vector2(mx, my), gained);
             }
             else if (overUpgrade && points >= UpgradeCost)
             {
@@ -1073,7 +1542,8 @@ public sealed class Clicker : GameLogic
             {
                 points -= AutoCost;
                 autoLevel++;
-                autoTimer = 0F; // restart the countdown with the new interval
+                autoTimer = 0F;
+                handHasClicked = false; // first click after buying/upgrading approaches from rest
                 PlayClick(1.5F);
             }
         }
@@ -1085,12 +1555,18 @@ public sealed class Clicker : GameLogic
             autoTimer += dt;
             if (autoTimer >= AutoInterval)
             {
-                autoTimer %= AutoInterval; // keeps leftover time, and never fires twice in one frame after a lag spike
-                Gain();
+                autoTimer %= AutoInterval;
+                handHasClicked = true;
+                long gained = Gain();
                 PlayClick(0.8F);
-                autoFlash = 0.08F;
+                autoFlash = MathF.Min(0.08F, AutoInterval * 0.4F);
+                SpawnParticles(clickButton.Sprite.Position, gained);
             }
         }
+
+        // ---- particles ----
+        UpdateParticles(dt);
+        UpdateHand();
 
         // ---- visuals (frames: 0 normal, 1 pressed, 2 can't afford, 3 maxed) ----
         clickButton.SetFrame((overClick && held) || autoFlash > 0F ? 1 : 0);
@@ -1103,6 +1579,73 @@ public sealed class Clicker : GameLogic
 
         UpdateTitle(wnd);
     }
+
+    private void SpawnParticles(Vector2 origin, long count)
+    {
+        if (count <= 0)
+        {
+            return;
+        }
+
+        int spawnCount = (int)Math.Min(count, MaxParticlesPerSpawn);
+        var tex = clickButton.Sprite.Texture;
+
+        for (int i = 0; i < spawnCount; i++)
+        {
+            float angle = (float)(rng.NextDouble() * MathF.Tau);
+            float speed = Lerp(ParticleMinSpeed, ParticleMaxSpeed, (float)rng.NextDouble()) * scale;
+            float width = Lerp(ParticleMinWidth, ParticleMaxWidth, (float)rng.NextDouble()) * scale;
+            float life = Lerp(ParticleMinLife, ParticleMaxLife, (float)rng.NextDouble());
+
+            Vector2 baseSize = FitWidth(tex, BigFrames, width);
+            var sprite = new Sprite(tex)
+            {
+                Position = origin,
+                Size = baseSize
+            };
+            // Use frame 0 (the normal, unpressed button sprite).
+            SetSheetFrame(sprite, BigFrames, 0);
+
+            particles.Add(new Particle(
+                sprite,
+                velocity: new Vector2(MathF.Cos(angle) * speed, MathF.Sin(angle) * speed - 60F * scale),
+                baseSize: baseSize,
+                life: life
+            ));
+
+            // Added last so particles render on top of the buttons.
+            RendererModule.Drawables.Add(sprite);
+        }
+    }
+
+    private void UpdateParticles(float dt)
+    {
+        for (int i = particles.Count - 1; i >= 0; i--)
+        {
+            var p = particles[i];
+            p.Age += dt;
+
+            if (p.Age >= p.Life)
+            {
+                RendererModule.Drawables.Remove(p.Sprite);
+                particles.RemoveAt(i);
+                continue;
+            }
+
+            // Apply simple gravity and move.
+            p.Velocity = new Vector2(p.Velocity.X, p.Velocity.Y + ParticleGravity * scale * dt);
+            p.Sprite.Position = new Vector2(
+                p.Sprite.Position.X + p.Velocity.X * dt,
+                p.Sprite.Position.Y + p.Velocity.Y * dt
+            );
+
+            // Shrink smoothly to 0 over the particle's lifetime.
+            float t = 1F - (p.Age / p.Life);
+            p.Sprite.Size = new Vector2(p.BaseSize.X * t, p.BaseSize.Y * t);
+        }
+    }
+
+    private static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
     // Size that has the given width and keeps the aspect ratio of one frame of the sheet.
     private static Vector2 FitWidth(Texture2D tex, int frames, float width)
@@ -1118,10 +1661,18 @@ public sealed class Clicker : GameLogic
         sprite.SetFrame(index * w, 0, w, sprite.Texture.Height);
     }
 
-    private void Gain() => points += ClickPower;
-
-    private void PlayClick(float pitch)
+    private long Gain()
     {
+        long gained = ClickPower;
+        points += gained;
+        return gained;
+    }
+
+    private void PlayClick(float basePitch, float jitter = ClickPitchJitter)
+    {
+        float shiftedBase = basePitch * PitchModifier;
+        float offset = (float)(rng.NextDouble() * 2.0 - 1.0) * jitter;
+        float pitch = Math.Max(0.1F, shiftedBase + offset);
         engine.PlayOneShot(clickBuffer, new AudioOneShotSettings { Pitch = pitch });
     }
 
@@ -1129,10 +1680,10 @@ public sealed class Clicker : GameLogic
     private void UpdateTitle(IWindow wnd)
     {
         string auto = AutoMaxed
-            ? $"Auto: MAX (every {AutoInterval:0}s)"
+            ? $"Auto: MAX (every {AutoInterval:0.#}s)"
             : autoLevel == 0
-                ? $"Auto: {AutoCost} pts (every {AutoStartInterval:0}s)"
-                : $"Auto: lvl {autoLevel} (every {AutoInterval:0}s), next {AutoCost} pts";
+                ? $"Auto: {AutoCost} pts (every {AutoIntervals[0]:0.#}s)"
+                : $"Auto: lvl {autoLevel} (every {AutoInterval:0.#}s), next {AutoCost} pts";
 
         string title = $"Points: {points} | +{ClickPower}/click | Upgrade: {UpgradeCost} pts | {auto}";
 
@@ -1142,6 +1693,15 @@ public sealed class Clicker : GameLogic
             wnd.Title = title;
             lastTitle = title;
         }
+    }
+
+    private sealed class Particle(Sprite sprite, Vector2 velocity, Vector2 baseSize, float life)
+    {
+        public readonly Sprite Sprite = sprite;
+        public readonly Vector2 BaseSize = baseSize;
+        public readonly float Life = life;
+        public Vector2 Velocity = velocity;
+        public float Age;
     }
 
     /// <summary>A sprite with a multi-frame horizontal sheet and a hit test.</summary>
@@ -1179,6 +1739,49 @@ public sealed class Clicker : GameLogic
 
             return MathF.Abs(dx) <= Sprite.Size.X / 2F && MathF.Abs(dy) <= Sprite.Size.Y / 2F;
         }
+    }
+
+    private void UpdateHand()
+    {
+        if (handSprite is null)
+            return;
+
+        if (autoLevel <= 0)
+        {
+            SetHandPosition(handRestPos);
+            return;
+        }
+
+        float progress = Math.Clamp(autoTimer / AutoInterval, 0F, 1F);
+
+        if (!handHasClicked)
+        {
+            // Very first approach: 0 -> 1 goes rest -> hit (takes full AutoInterval).
+            SetHandPosition(Vector2.Lerp(handRestPos, handHitPos, progress));
+            return;
+        }
+
+        // Repeating cycle:
+        // 0.0 -> 0.5: hit -> rest (takes half of AutoInterval)
+        // 0.5 -> 1.0: rest -> hit (takes half of AutoInterval)
+        if (progress < 0.5F)
+        {
+            float backT = progress / 0.5F;
+            SetHandPosition(Vector2.Lerp(handHitPos, handRestPos, backT));
+        }
+        else
+        {
+            float forwardT = (progress - 0.5F) / 0.5F;
+            SetHandPosition(Vector2.Lerp(handRestPos, handHitPos, forwardT));
+        }
+    }
+
+    private void SetHandPosition(Vector2 pos)
+    {
+        handSprite!.Position = new Vector2(
+            MathF.Round(pos.X),
+            MathF.Round(pos.Y)
+        );
     }
 }
 ```
