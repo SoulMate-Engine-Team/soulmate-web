@@ -1,6 +1,6 @@
 # Soul-Mate Engine Portal
 
-The community website for **Soul-Mate**, a code-first, modular game engine for .NET (SE 3355 Web Programming final project).
+The community website for **Soul-Mate**, a code-first, modular game engine for .NET.
 Players download the official demos, developers share their own games and write tutorials, and the core team moderates
 content and publishes the engine changelog, which can sync itself from GitHub.
 
@@ -118,35 +118,6 @@ To try the developer role, register a new account.
 
 ---
 
-## Deploy (all free tiers)
-
-The project PDF requires public URLs for both frontend and backend.
-
-**1. Database: [Neon](https://neon.tech)** (or Supabase). Create a project and copy the connection string.
-
-**2. API: [Render](https://render.com) → New → Web Service** from this GitHub repo
-- Root directory `server`, build `npm install`, start `npm start`
-- Environment:
-  `NODE_ENV=production`, `DATABASE_URL=<neon url>`, `DATABASE_SSL=true`, `JWT_SECRET=<long random string>`,
-  `CLIENT_URL=https://<your-site>.vercel.app`, `GITHUB_REPO=<owner/engine-repo>`, `GITHUB_TOKEN=<fine-grained read-only token>`,
-  `GITHUB_WEBHOOK_SECRET=<random string>`, `SEED_ADMIN_PASSWORD=<something only the team knows>`
-- After the first deploy, open Render's *Shell* and run `npm run db:seed` once.
-- (`render.yaml` in the repo does the same setup as a Blueprint.)
-
-**3. Website: [Vercel](https://vercel.com) → Add New → Project** from the same repo
-- Root directory `client`, framework Vite, env `VITE_API_URL=https://<your-api>.onrender.com`
-- `client/vercel.json` already rewrites all routes to `index.html` so deep links work.
-
-**4. GitHub webhook (optional, makes the changelog instant)**
-In the engine repository: *Settings → Webhooks → Add webhook*
-- Payload URL `https://<your-api>.onrender.com/api/changelog/webhook`
-- Content type `application/json`, Secret = `GITHUB_WEBHOOK_SECRET`
-- Events: *Releases* and *Pushes*
-
-> Render's free tier sleeps after 15 minutes idle; the first request then takes ~30 s. Open the site a minute before presenting.
-
----
-
 ## Folder structure
 
 ```
@@ -172,18 +143,3 @@ soulmate-web/
 ├── docs/                      ARCHITECTURE.md, API.md
 └── docker-compose.yml         local Postgres
 ```
-
----
-
-## Before you present: replace the placeholders
-
-The seed data was written from the SOW and the demo names. Check and replace:
-- **Demo descriptions, module lists and links** in `server/db/seed.js` (Snake and Clicker are checked against their code; the other four are guesses) (`OFFICIAL_DEMOS`, `REPO`, `RELEASES`).
-  Download links currently point to `github.com/SoulMate-Engine-Team/soulmate-engine-main/releases/latest`. Upload real
-  builds as release assets and paste the direct asset links (or edit each game on the site after deploying).
-- **Screenshots**: edit each official demo on the site and upload a real screenshot or add a gameplay video link.
-- **Engine module names** (`MODULES` in the seed) should match your real C# project names.
-- **Tutorials** are Markdown files in `server/db/tutorials/` (one file per tutorial, with a short header for title,
-  difficulty, author and modules). Edit them there and run `npm run db:reset`. They were written from the Clicker tutorial
-  and the public Snake demo, so they only use API seen in that code.
-- **Emails/passwords** of the seeded core-team accounts.
