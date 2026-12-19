@@ -102,7 +102,7 @@ npm run dev                     # http://localhost:5173
 |---|---|---|
 | Core team (admins) | `volkanzeki`, `denizkilicoglu`, `berksonmezates`, `ardagonuldinc`, `alarakilicarslan` | `SEED_ADMIN_PASSWORD` from `.env` (default `ChangeMe123!`) |
 
-The seed creates the engine modules, the core team, the six official demos (Minecraft and Flappy Bird by Volkan,
+The seed creates the engine modules, the core team, the six official demos (Nimecraft and Flappy Bird by Volkan,
 Rocket Game by Arda, Ordinary Life by Alara, Snake by Deniz, Clicker Game by Berk), the starter tutorials and the
 changelog. Downloads, reviews, comments and community games start empty and fill up as people use the site.
 To try the developer role, register a new account.

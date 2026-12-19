@@ -88,7 +88,7 @@ Example review (`POST /games/1/reviews`):
 {
   "id": 33, "gameId": 1, "rating": 4, "body": "Nice demo",
   "author": { "id": 10, "username": "flowtester", "displayName": "flowtester" },
-  "game": { "id": 1, "title": "Minecraft" },
+  "game": { "id": 1, "title": "Nimecraft" },
   "createdAt": "2026-12-13T11:23:15.571Z", "updatedAt": "2026-12-13T11:23:15.571Z"
 }
 ```
