@@ -1,6 +1,7 @@
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Download, GitBranch, Heart, Pencil, Trash2 } from 'lucide-react';
 import GameCover from '../components/games/GameCover';
+import GameGif from '../components/games/GameGif';
 import ReviewSection from '../components/games/ReviewSection';
 import Markdown from '../components/ui/Markdown';
 import ModuleTag from '../components/ui/ModuleTag';
@@ -14,6 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { gameService } from '../services/gameService';
 import { downloadUrl } from '../services/api';
+import { gifForGame } from '../data/demoGifs';
 import { embedUrl, formatDate, formatNumber, pad } from '../utils/format';
 
 function Stat({ label, children }) {
@@ -41,6 +43,7 @@ export default function GameDetailPage() {
 
   const canEdit = user && (isAdmin || user.id === game.author.id);
   const video = embedUrl(game.videoUrl);
+  const gif = gifForGame(game);
 
   const toggleFavorite = async () => {
     if (!user) return navigate('/login', { state: { from: `/games/${id}` } });
@@ -111,12 +114,14 @@ export default function GameDetailPage() {
                   <iframe src={video} title={`${game.title} gameplay video`} className="h-full w-full" allowFullScreen loading="lazy"
                     allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" />
                 </div>
+              ) : gif ? (
+                <GameGif src={gif} title={game.title} className="border border-line-strong" />
               ) : (
                 <GameCover game={game} className="border border-line-strong" />
               )}
             </div>
             <figcaption className="micro mt-2 flex justify-between text-ink-faint">
-              <span>{video ? 'Gameplay video' : 'Cover'} · v{game.version}</span>
+              <span>{video ? 'Gameplay video' : gif ? 'Gameplay' : 'Cover'} · v{game.version}</span>
               <span>Fig. 01</span>
             </figcaption>
           </figure>
