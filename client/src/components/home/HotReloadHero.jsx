@@ -123,11 +123,6 @@ export default function HotReloadHero() {
 
   // Mirrors the real API: EngineCore.Run(GameLogic, WindowOptions?) runs Start, then Update every frame, then Terminate
   const code = [
-    <>{kw('using')} System.Diagnostics;</>,
-    <>{kw('using')} System.Drawing;</>,
-    <>{kw('using')} Silk.NET.Maths;</>,
-    <>{kw('using')} Silk.NET.Windowing;</>,
-    <>{kw('using')} SoulMate;</>,
     '',
     <>{kw('var')} options = {ty('WindowOptions')}.Default;</>,
     <>options.Size = {kw('new')} {ty('Vector2D')}&lt;{kw('int')}&gt;(640, 360);</>,
