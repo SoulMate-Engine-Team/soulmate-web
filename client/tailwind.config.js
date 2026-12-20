@@ -18,6 +18,8 @@ export default {
         signal: '#ff3b30', // system channel, errors, destructive
         trace: '#4c8dff',
         oxide: '#8fb8a0',
+        amber: '#ffb000', // tutorials (amber-monitor phosphor)
+        cyan: '#1fd6ff', // analytics
         phosphor: '#f28cc4',
         hazard: '#ff6a1f', // warnings
         plate: '#8a8a8a',

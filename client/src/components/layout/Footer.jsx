@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import Logo from './Logo';
 
 const COLS = [
   { title: 'Explore', links: [['/games', 'Games'], ['/tutorials', 'Tutorials'], ['/changelog', 'Changelog']] },
@@ -10,10 +11,7 @@ export default function Footer() {
     <footer className="mt-24 border-t border-line-strong">
       <div className="mx-auto grid max-w-container gap-8 px-4 py-12 sm:grid-cols-[2fr_1fr_1fr] sm:px-6">
         <div>
-          <p className="flex items-center gap-2">
-            <span className="h-2.5 w-2.5 bg-channel" aria-hidden="true" />
-            <span className="pixel text-px-sm font-bold">Soul-Mate</span>
-          </p>
+          <Logo />
           <p className="mt-4 max-w-sm text-body-sm text-ink-muted">
             A code-first, modular game engine for .NET. Senior project by Volkan Zeki, Deniz Kılıçoğlu, Berk Sönmezateş,
             Arda Orçun Gönüldinç and Alara Başak Kılıçarslan.

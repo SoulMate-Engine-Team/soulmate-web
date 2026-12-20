@@ -2,12 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 
 // A tiny simulation of Soul-Mate's hot-reload workflow: edit a value in "Program.cs"
 // and the running "game window" picks it up without restarting.
-const COLORS = {
-  Signal: '#ff3b30',
-  Trace: '#4c8dff',
-  Oxide: '#8fb8a0',
-  Phosphor: '#f28cc4'
-};
+// Hex strings, as they would be passed to ColorTranslator.FromHtml in C#
+const COLORS = ['#FF3B30', '#4C8DFF', '#FFB000', '#F28CC4', '#1FD6FF'];
 
 const SKYLINE = [2, 3, 3, 5, 2, 1, 4, 6, 6, 3, 2, 2, 5, 3, 1, 2, 4, 7, 7, 4, 2, 3, 3, 1, 2, 5, 5, 3, 2, 4, 2, 1];
 const STARS = [[40, 30], [130, 60], [210, 22], [330, 48], [410, 18], [500, 66], [580, 34], [270, 90], [620, 80]];
@@ -34,18 +30,18 @@ function CodeInput({ value, onChange, width, label, min, max }) {
 
 export default function HotReloadHero() {
   const [speed, setSpeed] = useState('240');
-  const [color, setColor] = useState('Signal');
+  const [color, setColor] = useState(COLORS[0]);
   const [size, setSize] = useState('32');
   const [touched, setTouched] = useState(false);
   const [flash, setFlash] = useState(false);
   const canvas = useRef(null);
-  const live = useRef({ speed: 240, color: COLORS.Signal, size: 32 });
+  const live = useRef({ speed: 240, color: COLORS[0], size: 32 });
 
   // "Hot reload": push edited values into the running loop
   useEffect(() => {
     const s = Math.min(Math.max(Number(speed) || 0, 0), 2000);
     const z = Math.min(Math.max(Number(size) || 4, 4), 80);
-    live.current = { speed: s, color: COLORS[color], size: z };
+    live.current = { speed: s, color, size: z };
     if (!touched) return undefined;
     setFlash(true);
     const t = setTimeout(() => setFlash(false), 600);
@@ -121,32 +117,53 @@ export default function HotReloadHero() {
     </div>
   );
   const kw = (t) => <span className="text-channel">{t}</span>;
+  const ty = (t) => <span className="text-ink">{t}</span>;
   const str = (t) => <span className="text-ink">{t}</span>;
   const cm = (t) => <span className="text-ink-faint">{t}</span>;
 
+  // Mirrors the real API: EngineCore.Run(GameLogic, WindowOptions?) runs Start, then Update every frame, then Terminate
+  const code = [
+    <>{kw('using')} System.Diagnostics;</>,
+    <>{kw('using')} System.Drawing;</>,
+    <>{kw('using')} Silk.NET.Maths;</>,
+    <>{kw('using')} Silk.NET.Windowing;</>,
+    <>{kw('using')} SoulMate;</>,
+    '',
+    <>{kw('var')} options = {ty('WindowOptions')}.Default;</>,
+    <>options.Size = {kw('new')} {ty('Vector2D')}&lt;{kw('int')}&gt;(640, 360);</>,
+    <>options.Title = {str('"Demo"')};</>,
+    <>{ty('EngineCore')}.Run({kw('new')} {ty('Demo')}(), options);</>,
+    '',
+    <>{kw('class')} {ty('Demo')} : {ty('GameLogic')}</>,
+    '{',
+    <>    {kw('float')} speed = <CodeInput label="Sprite speed" value={speed} onChange={edit(setSpeed)} width="4.6ch" min={0} max={2000} />;  {cm('// try 900')}</>,
+    <>    {kw('int')} size = <CodeInput label="Sprite size" value={size} onChange={edit(setSize)} width="3.6ch" min={4} max={80} />;</>,
+    <>    {ty('Color')} color = {ty('ColorTranslator')}.FromHtml({str('"')}<select aria-label="Sprite colour" value={color} onChange={(e) => edit(setColor)(e.target.value)} className={`${editable} cursor-pointer`}>
+      {COLORS.map((c) => <option key={c} value={c} className="bg-void">{c}</option>)}
+    </select>{str('"')});</>,
+    <>    {kw('float')} x;</>,
+    <>    {kw('readonly')} {ty('Stopwatch')} clock = {ty('Stopwatch')}.StartNew();</>,
+    '',
+    <>    {kw('public override void')} Update()</>,
+    '    {',
+    <>        {kw('float')} dt = ({kw('float')})clock.Elapsed.TotalSeconds;</>,
+    <>        clock.Restart();</>,
+    <>        x += speed * dt;</>,
+    '    }',
+    '}'
+  ];
+
   return (
-    <div className="panel grid lg:grid-cols-[1.15fr_1fr]">
+    <div className="panel grid lg:grid-cols-[1.25fr_1fr]">
       {/* Editor */}
-      <div className="border-b border-line-strong lg:border-b-0 lg:border-r">
+      <div className="min-w-0 border-b border-line-strong lg:border-b-0 lg:border-r">
         <div className="micro flex h-10 items-center gap-4 border-b border-line-strong px-4 text-ink-faint">
           <span className="flex h-full items-center text-ink shadow-[inset_0_-2px_0_rgb(var(--channel))]">Program.cs</span>
-          <span>MyGame.csproj</span>
+          <span>Demo.csproj</span>
           <span className="ml-auto">Fig. 01</span>
         </div>
-        <div className="overflow-x-auto bg-sunken px-2 py-4 font-mono text-[13px] leading-7 text-ink-muted">
-          {line(1, <>{kw('var')} engine = {kw('new')} EngineCore();</>)}
-          {line(2, <>engine.RegisterModule({kw('new')} WindowManager(640, 360, {str('"Demo"')}));</>)}
-          {line(3, <>engine.RegisterModule({kw('new')} RendererModule());</>)}
-          {line(4, '')}
-          {line(5, <>{kw('float')} speed = <CodeInput label="Sprite speed" value={speed} onChange={edit(setSpeed)} width="4.6ch" min={0} max={2000} />;  {cm('// try 900')}</>)}
-          {line(6, <>{kw('int')} size = <CodeInput label="Sprite size" value={size} onChange={edit(setSize)} width="3.6ch" min={4} max={80} />;</>)}
-          {line(7, <>{kw('var')} color = Palette.<select aria-label="Sprite colour" value={color} onChange={(e) => edit(setColor)(e.target.value)}
-            className={`${editable} cursor-pointer`}>
-            {Object.keys(COLORS).map((c) => <option key={c} value={c} className="bg-void">{c}</option>)}
-          </select>;</>)}
-          {line(8, '')}
-          {line(9, <>engine.OnUpdate += dt =&gt; player.X += speed * dt;</>)}
-          {line(10, <>engine.Run();</>)}
+        <div className="overflow-x-auto bg-sunken px-2 py-4 font-mono text-[13px] leading-6 text-ink-muted">
+          {code.map((c, i) => <div key={i}>{line(i + 1, c)}</div>)}
         </div>
       </div>
 
@@ -154,14 +171,14 @@ export default function HotReloadHero() {
       <div className="flex flex-col">
         <div className="micro flex h-10 items-center gap-2 border-b border-line-strong px-4 text-ink-faint">
           <span className="text-ink">Demo.exe</span>
-          <span>· 640×300</span>
+          <span>· 640×360</span>
           <span className={`ml-auto flex items-center gap-2 ${flash ? 'text-channel' : touched ? 'text-ink' : 'text-ink-muted'}`} aria-live="polite">
             <span className={`h-2 w-2 rounded-full ${touched ? 'bg-channel' : 'bg-oxide'}`} aria-hidden="true" />
             {touched ? 'Hot reload · OK · no restart' : 'Live'}
           </span>
         </div>
-        <div className="flex-1 bg-sunken p-4">
-          <canvas ref={canvas} width={640} height={300} className="block h-full min-h-[200px] w-full border border-line-strong [image-rendering:pixelated]" aria-label="Running game preview" />
+        <div className="flex flex-1 items-center bg-sunken p-4">
+          <canvas ref={canvas} width={640} height={360} className="block h-auto w-full border border-line-strong [image-rendering:pixelated]" aria-label="Running game preview" />
         </div>
       </div>
     </div>

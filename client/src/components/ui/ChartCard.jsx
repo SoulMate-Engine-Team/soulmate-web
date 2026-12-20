@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-// Chart colours: the analytics channel (trace blue) + ink. They differ in lightness, not hue alone.
-export const SERIES = { a: '#4c8dff', b: '#ecebe4' };
+// Chart colours: the analytics channel (cyan) + ink. They differ in lightness, not hue alone.
+export const SERIES = { a: '#1fd6ff', b: '#ecebe4' };
 export const GRID = '#2c2c31';
 export const AXIS_TEXT = '#a3a29b';
 export const SURFACE = '#131315';

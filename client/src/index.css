@@ -6,9 +6,9 @@
 :root,
 [data-channel='system'] { --channel: 255 59 48; }      /* signal */
 [data-channel='games'] { --channel: 76 141 255; }      /* trace */
-[data-channel='tutorials'] { --channel: 143 184 160; } /* oxide */
+[data-channel='tutorials'] { --channel: 255 176 0; }   /* amber */
 [data-channel='changelog'] { --channel: 242 140 196; } /* phosphor */
-[data-channel='analytics'] { --channel: 76 141 255; }  /* trace */
+[data-channel='analytics'] { --channel: 31 214 255; }  /* cyan */
 
 @layer base {
   html {
