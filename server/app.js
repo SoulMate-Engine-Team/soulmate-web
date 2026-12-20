@@ -14,9 +14,11 @@ app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } })); // a
 app.use(
   cors({
     origin(origin, cb) {
-      // Allow tools without an Origin header (curl, GitHub webhooks) and the configured frontends
-      if (!origin || env.clientUrls.includes(origin)) return cb(null, true);
-      cb(null, false);
+      const allowed =
+        !origin ||
+        env.clientUrls.includes(origin) ||
+        (env.clientUrlPattern && env.clientUrlPattern.test(origin));
+      cb(null, Boolean(allowed));
     }
   })
 );

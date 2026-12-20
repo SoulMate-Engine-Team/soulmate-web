@@ -19,6 +19,8 @@ module.exports = {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),
+    // Optional regex for extra allowed origins, e.g. Vercel preview deployments
+  clientUrlPattern: process.env.CLIENT_URL_PATTERN ? new RegExp(process.env.CLIENT_URL_PATTERN) : null,
   github: {
     apiUrl: process.env.GITHUB_API_URL || 'https://api.github.com',
     repo: process.env.GITHUB_REPO || '', // "owner/name" of the engine repository
