@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, X, LogOut, User, Library, ShieldCheck, Plus } from 'lucide-react';
+import { Menu, X, LogOut, User, Library, ShieldCheck, Plus, Power, Volume2, VolumeX, Search, Trophy } from 'lucide-react';
 import Logo from './Logo';
 import Avatar from '../ui/Avatar';
 import Switch from '../ui/Switch';
 import { useAuth } from '../../context/AuthContext';
-import { useCrt } from '../../hooks/useCrt';
+import { useSettings } from '../../context/SettingsContext';
+import { useAchievements } from '../../context/AchievementsContext';
 
 const LINKS = [
   { to: '/games', label: 'Games' },
@@ -54,6 +55,7 @@ function UserMenu() {
           <Link role="menuitem" to={`/u/${user.username}`} className={item}><User size={16} /> Profile</Link>
           <Link role="menuitem" to="/library" className={item}><Library size={16} /> My library</Link>
           {isAdmin && <Link role="menuitem" to="/admin" className={item}><ShieldCheck size={16} /> Admin dashboard</Link>}
+          <Link role="menuitem" to="/achievements" className={item}><Trophy size={16} /> Achievements</Link>
           <button role="menuitem" className={item} onClick={() => { logout(); navigate('/'); }}>
             <LogOut size={16} /> Sign out
           </button>
@@ -63,9 +65,47 @@ function UserMenu() {
   );
 }
 
+// Chunky CRT power button: plays a one-time power-off / power-on line (skipped in calm mode)
+function PowerButton() {
+  const { crt, calm, set } = useSettings();
+  const { unlock } = useAchievements();
+  const [anim, setAnim] = useState(null);
+  const offOnce = useRef(false);
+  const press = () => {
+    const next = !crt;
+    if (!next) offOnce.current = true;
+    if (next && offOnce.current) unlock('unplugged');
+    if (!calm) {
+      setAnim(next ? 'on' : 'off');
+      setTimeout(() => setAnim(null), 340);
+    }
+    set({ crt: next });
+  };
+  return (
+    <>
+      <button onClick={press} aria-pressed={crt} title={crt ? 'Turn CRT effects off' : 'Turn CRT effects on'}
+        className={`btn-secondary btn-sm gap-1.5 px-2 ${crt ? 'text-channel' : 'text-ink-faint'}`}>
+        <Power size={16} strokeWidth={2.5} /><span className="micro font-semibold">CRT</span>
+      </button>
+      {anim && <div className={`crt-power ${anim}`} aria-hidden="true" />}
+    </>
+  );
+}
+
+function SoundButton() {
+  const { sound, toggle } = useSettings();
+  return (
+    <button onClick={() => toggle('sound')} aria-pressed={sound} title={sound ? 'Mute music' : 'Play music'}
+      className={`btn-secondary btn-sm btn-icon ${sound ? 'text-channel' : 'text-ink-faint'}`}>
+      {sound ? <Volume2 size={16} /> : <VolumeX size={16} />}
+      <span className="sr-only">Sound</span>
+    </button>
+  );
+}
+
 export default function Navbar() {
   const { user, loading } = useAuth();
-  const [crt, toggleCrt] = useCrt();
+  const { calm, toggle } = useSettings();
   const [mobileOpen, setMobileOpen] = useState(false);
   const location = useLocation();
   useEffect(() => {
@@ -84,7 +124,14 @@ export default function Navbar() {
           ))}
         </div>
         <div className="ml-auto flex items-center gap-3">
-          <Switch label="CRT FX" checked={crt} onChange={toggleCrt} className="hidden lg:inline-flex" />
+          <button onClick={() => window.dispatchEvent(new Event('soulmate:palette'))} className="btn-ghost btn-sm hidden gap-2 xl:inline-flex" title="Command palette">
+            <Search size={14} /><kbd className="micro">Ctrl K</kbd>
+          </button>
+          <div className="hidden items-center gap-2 lg:flex">
+            <PowerButton />
+            <SoundButton />
+            <Switch label="Calm" checked={calm} onChange={() => toggle('calm')} />
+          </div>
           {!loading && !user && (
             <>
               <Link to="/login" className="btn-ghost btn-sm hidden sm:inline-flex">Sign in</Link>
@@ -115,7 +162,12 @@ export default function Navbar() {
             ) : (
               <NavLink to="/login" className="font-mono text-label font-semibold uppercase text-ink-muted">Sign in</NavLink>
             )}
-            <Switch label="CRT FX" checked={crt} onChange={toggleCrt} />
+            <NavLink to="/achievements" className="font-mono text-label font-semibold uppercase text-ink-muted">Achievements</NavLink>
+          </div>
+          <div className="flex h-12 items-center justify-between gap-3">
+            <PowerButton />
+            <SoundButton />
+            <Switch label="Calm" checked={calm} onChange={() => toggle('calm')} />
           </div>
         </div>
       )}

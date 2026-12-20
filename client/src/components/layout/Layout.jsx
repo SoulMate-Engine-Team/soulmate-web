@@ -3,6 +3,7 @@ import { Suspense, useEffect } from 'react';
 import Spinner from '../ui/Spinner';
 import Navbar from './Navbar';
 import Footer from './Footer';
+import Extras from '../fx/Extras';
 
 // One channel colour per section of the site (see index.css)
 const channelFor = (path) => {
@@ -31,6 +32,7 @@ export default function Layout() {
         </Suspense>
       </main>
       <Footer />
+      <Extras />
     </div>
   );
 }

@@ -14,6 +14,7 @@ const LibraryPage = lazy(() => import('./pages/LibraryPage'));
 const ChangelogPage = lazy(() => import('./pages/ChangelogPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 const AdminPage = lazy(() => import('./pages/admin/AdminPage'));
+const AchievementsPage = lazy(() => import('./pages/AchievementsPage'));
 const LoginPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.LoginPage })));
 const RegisterPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.RegisterPage })));
 const NotFoundPage = lazy(() => import('./pages/AuthPages').then((m) => ({ default: m.NotFoundPage })));
@@ -37,6 +38,7 @@ export default function App() {
         <Route path="library" element={<ProtectedRoute><LibraryPage /></ProtectedRoute>} />
         <Route path="changelog" element={<ChangelogPage />} />
         <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="achievements" element={<AchievementsPage />} />
         <Route path="admin" element={<ProtectedRoute role="admin"><AdminPage /></ProtectedRoute>} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />

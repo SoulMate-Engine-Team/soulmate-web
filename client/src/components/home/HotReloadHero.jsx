@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useAchievements } from '../../context/AchievementsContext';
 
 // A tiny simulation of Soul-Mate's hot-reload workflow: edit a value in "Program.cs"
 // and the running "game window" picks it up without restarting.
@@ -36,6 +37,7 @@ export default function HotReloadHero() {
   const [flash, setFlash] = useState(false);
   const canvas = useRef(null);
   const live = useRef({ speed: 240, color: COLORS[0], size: 32 });
+  const { unlock } = useAchievements();
 
   // "Hot reload": push edited values into the running loop
   useEffect(() => {
@@ -101,12 +103,37 @@ export default function HotReloadHero() {
       ctx.fillRect(Math.round(x) + (dir > 0 ? z * 0.6 : z * 0.2), h - 42 - z + z * 0.25, Math.max(2, z * 0.18), Math.max(2, z * 0.18));
       frame = requestAnimationFrame(draw);
     };
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    // Performance budget: only animate while the canvas is on screen and the tab is visible
+    let visible = true;
+    const run = () => {
+      if (!frame && visible && !document.hidden) {
+        last = performance.now();
+        frame = requestAnimationFrame(draw);
+      }
+    };
+    const halt = () => {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting;
+      if (visible) run();
+      else halt();
+    });
+    io.observe(el);
+    const vis = () => (document.hidden ? halt() : run());
+    document.addEventListener('visibilitychange', vis);
+    run();
+    return () => {
+      halt();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', vis);
+    };
   }, []);
 
   const edit = (setter) => (v) => {
     setTouched(true);
+    unlock('hotreload');
     setter(v);
   };
 
@@ -123,6 +150,11 @@ export default function HotReloadHero() {
 
   // Mirrors the real API: EngineCore.Run(GameLogic, WindowOptions?) runs Start, then Update every frame, then Terminate
   const code = [
+    <>{kw('using')} System.Diagnostics;</>,
+    <>{kw('using')} System.Drawing;</>,
+    <>{kw('using')} Silk.NET.Maths;</>,
+    <>{kw('using')} Silk.NET.Windowing;</>,
+    <>{kw('using')} SoulMate;</>,
     '',
     <>{kw('var')} options = {ty('WindowOptions')}.Default;</>,
     <>options.Size = {kw('new')} {ty('Vector2D')}&lt;{kw('int')}&gt;(640, 360);</>,

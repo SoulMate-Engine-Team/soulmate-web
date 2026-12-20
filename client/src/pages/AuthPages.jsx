@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Field from '../components/ui/Field';
 import Logo from '../components/layout/Logo';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useSettings } from '../context/SettingsContext';
+import { useAchievements } from '../context/AchievementsContext';
 
 // Sign-in / register: a single framed terminal window on the dot grid
 function AuthShell({ title, step, children, footer }) {
@@ -121,19 +123,89 @@ export function RegisterPage() {
   );
 }
 
+// 404: a lost wizard NPC. Choices are buttons (and number keys), the reply types out unless calm mode is on.
+const WIZARD = [
+  '.......HH.......',
+  '......HHHH......',
+  '.....HHHHHH.....',
+  '....HHHHHHHH....',
+  '..HHHHHHHHHHHH..',
+  '....FFFFFFFF....',
+  '....F.FFFF.F....',
+  '....FFFFFFFF.S..',
+  '...BBBBBBBBBBS..',
+  '....BBBBBBBB.S..',
+  '.....BBBBBB..S..',
+  '....RRRRRRRR.S..',
+  '...RRRRRRRRRRS..',
+  '...RRRRRRRRRRS..',
+  '..RRRRRRRRRRRRS.',
+  '..RR.RR..RR.RRS.'
+];
+const PAINT = { H: 'fill-channel', F: 'fill-ink', B: 'fill-ink-muted', R: 'fill-line-strong', S: 'fill-ink-faint' };
+
+function Typed({ text, calm }) {
+  const [n, setN] = useState(calm ? text.length : 0);
+  useEffect(() => {
+    if (calm) return setN(text.length);
+    setN(0);
+    const t = setInterval(() => setN((k) => (k >= text.length ? (clearInterval(t), k) : k + 1)), 18);
+    return () => clearInterval(t);
+  }, [text, calm]);
+  return <span>{text.slice(0, n)}{n < text.length && <span className="cursor" aria-hidden="true" />}</span>;
+}
+
 export function NotFoundPage() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const { calm } = useSettings();
+  const { unlock } = useAchievements();
+  const [reply, setReply] = useState(`Oh! A traveller. I was looking for ${pathname} too. My map says no page lives here any more. What shall we do?`);
+
+  useEffect(() => unlock('wizard'), [unlock]);
+
+  const choices = [
+    ['Where am I?', () => setReply('This is the void between pages. Links go stale, and games or tutorials get deleted. You are safe, just slightly lost.')],
+    ['Show me the games', () => navigate('/games')],
+    ['Take me to the tutorials', () => navigate('/tutorials')],
+    ['I will search for it', () => window.dispatchEvent(new Event('soulmate:palette'))],
+    ['Return home', () => navigate('/')]
+  ];
+
+  useEffect(() => {
+    const key = (e) => {
+      const i = Number(e.key) - 1;
+      if (i >= 0 && i < choices.length && !['INPUT', 'TEXTAREA'].includes(e.target.tagName)) choices[i][1]();
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+
   return (
-    <div className="dotgrid px-4 py-24 sm:px-6">
-      <div className="mx-auto max-w-xl">
-        <p className="pixel aberr text-px-xl font-bold text-channel">404</p>
-        <ol className="log mt-8 space-y-1 text-ink-muted">
-          <li className="flex gap-2"><span>Resolving {pathname.toUpperCase()}</span><span className="flex-1 border-b border-dotted border-line-strong" /><span className="text-signal">Fail</span></li>
-          <li className="flex gap-2"><span>Checking games and tutorials</span><span className="flex-1 border-b border-dotted border-line-strong" /><span className="text-signal">Fail</span></li>
+    <div className="dotgrid px-4 py-16 sm:px-6 sm:py-24">
+      <div className="mx-auto max-w-2xl">
+        <p className="pixel aberr text-px-lg font-bold text-channel">404</p>
+        <h1 className="headline mt-4 text-headline-md">file not found.</h1>
+        <div className="mt-10 flex items-end gap-6">
+          <svg viewBox="0 0 16 16" width="96" height="96" shapeRendering="crispEdges" aria-hidden="true" className="shrink-0">
+            {WIZARD.flatMap((row, y) => [...row].map((c, x) => PAINT[c] && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" className={PAINT[c]} />))}
+          </svg>
+          <div className="panel flex-1">
+            <div className="panel-head"><span className="label mb-0">Wandering wizard</span><span className="micro text-ink-faint">NPC</span></div>
+            <p className="min-h-[72px] p-5 text-body text-ink" aria-live="polite"><Typed text={reply} calm={calm} /></p>
+          </div>
+        </div>
+        <ol className="mt-6 space-y-2">
+          {choices.map(([label, run], i) => (
+            <li key={label}>
+              <button onClick={run} className="group flex w-full items-center gap-4 border border-line-strong bg-surface px-4 py-3 text-left text-body-sm text-ink-muted hover:border-channel hover:text-ink">
+                <span className="pixel text-px-sm text-channel">{i + 1}</span> {label}
+                <span className="ml-auto text-ink-faint opacity-0 group-hover:opacity-100" aria-hidden="true">◂</span>
+              </button>
+            </li>
+          ))}
         </ol>
-        <h1 className="headline mt-8 text-headline-md">file not found.</h1>
-        <p className="mt-4 text-ink-muted">The link may be old, or the game or tutorial was deleted.</p>
-        <Link to="/" className="btn-secondary mt-8">&lt; Return to home</Link>
+        <p className="micro mt-4 text-ink-faint">Press 1-5 to choose</p>
       </div>
     </div>
   );

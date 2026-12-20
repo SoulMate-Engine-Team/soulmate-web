@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { PenLine, Search } from 'lucide-react';
 import PageHeader from '../components/layout/PageHeader';
@@ -13,6 +13,8 @@ import { useAuth } from '../context/AuthContext';
 import { tutorialService } from '../services/tutorialService';
 import { DIFFICULTIES } from '../utils/format';
 
+const QuestMap = lazy(() => import('../components/tutorials/QuestMap'));
+
 export default function TutorialsPage() {
   const { user } = useAuth();
   const modules = useModules();
@@ -22,6 +24,7 @@ export default function TutorialsPage() {
   const difficulty = params.get('difficulty') || '';
   const module = params.get('module') || '';
   const sort = params.get('sort') || 'difficulty';
+  const view = params.get('view') === 'map' ? 'map' : 'list';
 
   const update = (patch) => {
     const next = new URLSearchParams(params);
@@ -71,7 +74,19 @@ export default function TutorialsPage() {
         </select>
       </div>
 
-      <div className="mt-8">
+      <div className="mt-6">
+        <Tabs value={view} onChange={(v) => update({ view: v === 'map' ? 'map' : '' })} tabs={[{ value: 'list', label: 'List' }, { value: 'map', label: 'Quest map' }]} />
+      </div>
+
+      {view === 'map' && data && (
+        <div className="mt-8">
+          <Suspense fallback={<div className="skeleton h-96" />}>
+            <QuestMap tutorials={data} />
+          </Suspense>
+        </div>
+      )}
+
+      <div className={`mt-8 ${view === 'map' ? 'hidden' : ''}`}>
         {error && <ErrorState error={error} onRetry={reload} />}
         {!error && !loading && data.length === 0 && (
           <EmptyState title="No tutorials match" action={user && <Link to="/tutorials/new" className="btn-secondary">Write the first one</Link>}>

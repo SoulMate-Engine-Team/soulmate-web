@@ -3,7 +3,7 @@ import Logo from './Logo';
 
 const COLS = [
   { title: 'Explore', links: [['/games', 'Games'], ['/tutorials', 'Tutorials'], ['/changelog', 'Changelog']] },
-  { title: 'Project', links: [['/analytics', 'Analytics'], ['/register', 'Create an account']] }
+  { title: 'Project', links: [['/analytics', 'Analytics'], ['/achievements', 'Achievements & settings'], ['/register', 'Create an account']] }
 ];
 
 export default function Footer() {
