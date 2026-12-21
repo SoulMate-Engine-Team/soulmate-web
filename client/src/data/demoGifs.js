@@ -3,7 +3,7 @@
 const GIFS = {
   asteroids: '/demos/asteroids.gif',
   'rocket game': '/demos/asteroids.gif', // the seeded title for the asteroids demo
-  'clicker game': '/demos/clicker.gif',
+  'clicker game': '/demos/clicker-game.gif',
   snake: '/demos/snake.gif',
   'ordinary life': '/demos/ordinary-life.gif',
   'nimecraft': '/demos/nimecraft.gif'
